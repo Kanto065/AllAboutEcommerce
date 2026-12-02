@@ -1,0 +1,21 @@
+# All About Craft BD. Copied to /opt/caddy-sites.d/allabout.caddy on the VPS (the shared Caddy imports *.caddy there).
+# No domain yet: sslip.io resolves this name to the VPS IP, so Caddy can still get an HTTPS certificate.
+# When a real domain is bought, point it at 169.58.119.208 and replace the hostname below.
+allabout.169-58-119-208.sslip.io {
+	encode gzip
+	request_body {
+		max_size 60MB
+	}
+
+	handle_path /api/* {
+		reverse_proxy allabout-api:5000
+	}
+
+	handle /uploads/* {
+		reverse_proxy allabout-api:5000
+	}
+
+	handle {
+		reverse_proxy allabout-web:80
+	}
+}

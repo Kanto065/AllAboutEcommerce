@@ -1,0 +1,66 @@
+# All About Craft BD on the shared VPS (/opt/allabout). Every service name starts with "allabout-" on purpose:
+# api and web join the shared platform_internal network, where bare names (api, web, postgres, minio) collide
+# with other projects' containers.
+services:
+  allabout-postgres:
+    image: postgres:16-alpine
+    container_name: allabout-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: allabout
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: allabout
+    volumes:
+      - allabout_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "allabout"]
+      interval: 5s
+      retries: 10
+    networks: [allabout_internal]
+
+  allabout-minio:
+    image: minio/minio:latest
+    container_name: allabout-minio
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?set MINIO_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?set MINIO_SECRET_KEY in .env}
+    volumes:
+      - allabout_minio:/data
+    networks: [allabout_internal]
+
+  allabout-api:
+    build: ./backend
+    container_name: allabout-api
+    restart: unless-stopped
+    environment:
+      PORT: "5000"
+      DATABASE_URL: postgresql://allabout:${POSTGRES_PASSWORD}@allabout-postgres:5432/allabout
+      MINIO_ENDPOINT: allabout-minio
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET: allabout-uploads
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?set FIREBASE_PROJECT_ID in .env}
+    depends_on:
+      allabout-postgres: { condition: service_healthy }
+      allabout-minio: { condition: service_started }
+    networks: [allabout_internal, platform_internal] # Caddy reaches it as allabout-api:5000
+
+  allabout-web:
+    build: ./frontend # needs frontend/.env.production with the VITE_* Firebase settings
+    container_name: allabout-web
+    restart: unless-stopped
+    networks: [platform_internal] # Caddy reaches it as allabout-web:80
+
+networks:
+  allabout_internal:
+    driver: bridge
+  platform_internal:
+    external: true
+
+volumes:
+  allabout_pg:
+  allabout_minio:
