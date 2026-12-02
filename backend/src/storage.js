@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const Minio = require("minio");
+const sharp = require("sharp");
 
 const BUCKET = process.env.MINIO_BUCKET || "allabout-uploads";
 
@@ -17,12 +18,30 @@ async function init() {
   if (!(await minio.bucketExists(BUCKET))) await minio.makeBucket(BUCKET);
 }
 
+// Standard web compression: fix phone rotation, fit within 2000px, WebP quality 82 (looks the same, ~5-10x smaller).
+// GIFs are stored untouched so animations keep working.
+const MAX_SIDE = 2000;
+async function compressImage(buffer, mimetype) {
+  if (mimetype === "image/gif") return { buffer, ext: ".gif", type: mimetype };
+  const out = await sharp(buffer)
+    .rotate()
+    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer();
+  return { buffer: out, ext: ".webp", type: "image/webp" };
+}
+
 // Stores an uploaded image and returns its public path. The bucket stays private: images are served by GET /uploads/:name.
 async function saveImage(file) {
-  const ext = EXT[file.mimetype];
-  if (!ext) throw Object.assign(new Error("Only JPEG, PNG, WebP, GIF or AVIF images are allowed"), { status: 400 });
-  const name = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}${ext}`;
-  await minio.putObject(BUCKET, name, file.buffer, file.size, { "Content-Type": file.mimetype });
+  if (!EXT[file.mimetype]) throw Object.assign(new Error("Only JPEG, PNG, WebP, GIF or AVIF images are allowed"), { status: 400 });
+  let img;
+  try {
+    img = await compressImage(file.buffer, file.mimetype);
+  } catch {
+    throw Object.assign(new Error("That file is not a readable image"), { status: 400 });
+  }
+  const name = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}${img.ext}`;
+  await minio.putObject(BUCKET, name, img.buffer, img.buffer.length, { "Content-Type": img.type });
   return { filename: name, url: `/uploads/${name}` };
 }
 
@@ -43,4 +62,4 @@ async function streamImage(name, res) {
   }
 }
 
-module.exports = { minio, BUCKET, init, saveImage, streamImage };
+module.exports = { minio, BUCKET, init, compressImage, saveImage, streamImage };
