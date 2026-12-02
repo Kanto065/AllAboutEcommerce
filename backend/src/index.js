@@ -85,10 +85,17 @@ app.get("/products/available-for-group", requireAdmin, async (req, res) => {
   res.json({ success: true, products, count: products.length });
 });
 
+// One product per variant group: its main product, or its first variant if none is marked main,
+// so a group never disappears from the shop.
+const ONE_PER_GROUP = `id IN (
+  SELECT DISTINCT ON (COALESCE(doc->>'productGroupId', id)) id FROM products
+   ORDER BY COALESCE(doc->>'productGroupId', id), COALESCE(doc->>'isMainProduct' = 'true', false) DESC,
+            NULLIF(doc->>'displayOrder', '')::int NULLS LAST, created_at, id)`;
+
 app.get("/products", async (req, res) => {
   const page = parseInt(req.query.page);
   const limit = parseInt(req.query.limit);
-  const where = req.query.mainOnly === "true" ? "(doc->>'isMainProduct' = 'true' OR NOT doc ? 'productGroupId')" : "true";
+  const where = req.query.mainOnly === "true" ? ONE_PER_GROUP : "true";
   let tail = "ORDER BY created_at, id";
   const params = [];
   if (page > 0 && limit > 0) tail += ` LIMIT $1 OFFSET $2`, params.push(limit, (page - 1) * limit);
