@@ -62,6 +62,7 @@ test.describe("the manager", () => {
     await page.goto("/dashboard/Admin");
     await page.getByRole("searchbox", { name: "Find a product to update" }).fill("uv");
     await page.getByRole("button", { name: "Update stock" }).click();
+    await expect(page.getByRole("link", { name: "Stock and prices of Alcohol Ink" })).toHaveCount(0); // the search shows UV Resin only
     await page.getByRole("button", { name: "Stock and price of UV Resin" }).click();
     const sheet = page.getByRole("dialog", { name: "Stock and price" });
     await sheet.getByRole("spinbutton", { name: "Stock count" }).fill("19");
@@ -121,4 +122,14 @@ test("a shopper never sees the manager's side", async ({ page }) => {
   await page.goto("/dashboard/Admin");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("link", { name: "Back to manager" })).toHaveCount(0);
+});
+
+test.describe("the product list", () => {
+  test.use({ as: ADMIN });
+  test("has an edit button on every row, with or without options", async ({ page }) => {
+    await page.goto("/dashboard/Admin/allProducts");
+    await expect(page.getByRole("button", { name: "Stock and price of UV Resin" })).toBeVisible();
+    await page.getByRole("link", { name: "Stock and prices of Alcohol Ink" }).click();
+    await expect(page).toHaveURL(/allProducts\/group\/grp-ink$/);
+  });
 });

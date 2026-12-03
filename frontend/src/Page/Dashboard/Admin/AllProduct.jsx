@@ -107,8 +107,10 @@ export default function AllProduct() {
                   {row.options.length === 1 && row.stock < 5 && <span className="font-bold text-red-600"> · {row.stock ? "low" : "sold out"}</span>}
                 </p>
               </div>
-              {row.options.length === 1 && <button type="button" onClick={() => setQuick(p)} aria-label={`Stock and price of ${row.title}`} className="icon-btn bg-wine-tint text-wine"><FiEdit3 /></button>}
-              <Link to={`/products/${p._id}`} aria-label={`View ${row.title} in the shop`} className={`icon-btn ${row.options.length === 1 ? "max-sm:hidden" : ""}`}><FiEye /></Link>
+              {row.options.length === 1
+                ? <button type="button" onClick={() => setQuick(p)} aria-label={`Stock and price of ${row.title}`} className="icon-btn bg-wine-tint text-wine"><FiEdit3 /></button>
+                : <Link to={edit} aria-label={`Stock and prices of ${row.title}`} className="icon-btn bg-wine-tint text-wine"><FiEdit3 /></Link>}
+              <Link to={`/products/${p._id}`} aria-label={`View ${row.title} in the shop`} className="icon-btn max-sm:hidden"><FiEye /></Link>
               <button type="button" onClick={() => remove(row)} aria-label={`Delete ${row.title}`} className="icon-btn hover:bg-red-50 hover:text-red-600"><FiTrash2 /></button>
             </li>
           );
