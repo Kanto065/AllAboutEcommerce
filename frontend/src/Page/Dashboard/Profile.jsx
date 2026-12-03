@@ -1,43 +1,37 @@
-import { IoPersonSharp } from "react-icons/io5";
-import { FaRegEdit } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { IoPersonCircle } from "react-icons/io5";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
+import InstallApp from "../../Components/Common/InstallApp";
+import { PageHead } from "../../Components/ui";
 
-const Profile = () => {
-    const [databaseUser] = useDatabaseUser();
-    return ( 
-        <div className="max-w-[90%] 2xl:max-w-7xl mx-auto">
-            <div className="relative">
-                <div className="flex flex-col md:flex-row lg:items-end space-y-3 md:space-y-0 md:space-x-5">
-                    {
-                        databaseUser?.image ?
-                            <img className="h-28 lg:h-44 w-28 lg:w-44 rounded-lg" src={databaseUser?.image} alt="" />
-                            :
-                            <IoPersonSharp className='text-8xl'></IoPersonSharp>
-                    }
-                    <div className="space-y-2">
-                        <h3 className="text-3xl font-semibold">{databaseUser?.name}</h3>
-                        <p className="text-gray-500">{databaseUser?.email}</p>
-                    </div>
-                </div>
-                {
-                    databaseUser &&
-                    <div className="absolute -top-7 right-0">
-                        <Link to={"/dashboard/editProfile"} className="flex items-center bg-wine text-white py-2 px-4 rounded-md"><FaRegEdit className="mr-1"></FaRegEdit> Edit Profile</Link>
-                    </div>
-                }
-            </div>
-            <div className="mt-8">
-                <h4 className="text-2xl my-3">Personal Information</h4>
-                <ul className="space-y-2">
-                    <li><span className="text-sm text-gray-400">Name:</span><span className="font-medium ml-2">{databaseUser?.name}</span></li>
-                    <li><span className="text-sm text-gray-400">Phone:</span><span className="font-medium ml-2">{databaseUser?.phone}</span></li>
-                    <li><span className="text-sm text-gray-400">Email:</span><span className="font-medium ml-2">{databaseUser?.email}</span></li>
-                    <li><span className="text-sm text-gray-400">Location:</span><span className="font-medium ml-2">{databaseUser?.location}</span></li>
-                </ul>
-            </div>
+export default function Profile() {
+  const [me] = useDatabaseUser();
+  const rows = [["Mobile", me?.phone], ["Email", me?.email], ["Delivery address", me?.location]];
+  return (
+    <>
+      <Helmet><title>All About Craft BD | Profile</title></Helmet>
+      <PageHead title="Profile">
+        <Link to="/dashboard/editprofile" className="btn-wine">Edit profile</Link>
+      </PageHead>
+      <section className="card p-5">
+        <div className="flex items-center gap-4">
+          {me?.image ? <img src={me.image} alt="" className="h-20 w-20 rounded-full object-cover" /> : <IoPersonCircle className="text-8xl text-ink/25" />}
+          <div className="min-w-0">
+            <p className="font-display text-2xl font-bold">{me?.name}</p>
+            <p className="truncate text-ink/60">{me?.email}</p>
+          </div>
         </div>
-    );
-};
-
-export default Profile;
+        <dl className="mt-5 divide-y divide-ink/10">
+          {rows.map(([label, value]) => (
+            <div key={label} className="grid gap-1 py-3 sm:grid-cols-[180px_1fr]">
+              <dt className="text-ink/60">{label}</dt>
+              <dd className="break-words font-semibold">{value || <Link to="/dashboard/editprofile" className="text-wine underline">Add it</Link>}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <div className="mt-4 sm:max-w-xs"><InstallApp /></div>
+    </>
+  );
+}

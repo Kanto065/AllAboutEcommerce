@@ -99,7 +99,13 @@ app.get("/products", async (req, res) => {
   let tail = "ORDER BY created_at, id";
   const params = [];
   if (page > 0 && limit > 0) tail += ` LIMIT $1 OFFSET $2`, params.push(limit, (page - 1) * limit);
-  res.send(await forViewer(req, await db.find("products", where, params, tail)));
+  const products = await db.find("products", where, params, tail);
+  if (req.query.mainOnly === "true") {
+    const { rows } = await db.pool.query("SELECT doc->>'productGroupId' g, count(*)::int n FROM products WHERE doc ? 'productGroupId' GROUP BY 1");
+    const sizes = new Map(rows.map((r) => [r.g, r.n]));
+    products.forEach((p) => (p.variantCount = sizes.get(p.productGroupId) || 1));
+  }
+  res.send(await forViewer(req, products));
 });
 
 app.get("/products/:name", async (req, res) => {
@@ -471,7 +477,12 @@ app.get("/orders/:email", requireSelf((req) => req.params.email), async (req, re
   );
 });
 
-app.patch("/updateorder/:id", requireAdmin, async (req, res) => {
+app.patch("/updateorder/:id", requireUser, async (req, res) => {
+  if (!(await isAdmin(req))) {
+    const order = await db.findById("orders", req.params.id);
+    const received = order?.email?.toLowerCase() === req.user.email && order.status === "on the way" && req.body?.status === "delivered";
+    if (!received) throw httpError(403, "Not allowed");
+  }
   res.send(await db.updateById("orders", req.params.id, { status: req.body?.status }));
 });
 

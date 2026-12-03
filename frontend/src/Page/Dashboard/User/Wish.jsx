@@ -1,26 +1,22 @@
+import { Helmet } from "react-helmet-async";
+import { MdFavoriteBorder } from "react-icons/md";
 import useWish from "../../../Hooks/useWish";
-import WishItem from "./WishItem";
+import Product from "../../../Components/Cards/Product";
+import { Empty, PageHead } from "../../../Components/ui";
 
 export default function Wish() {
-    const [wish, refetch] = useWish();
-    return ( 
-        <div className={`pt-5`}>
-            <div className="max-w-[90%] 2xl:max-w-7xl mx-auto z-40">
-                <div className="w-11/12 md:w-auto mx-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-10">
-
-                    {
-                        wish?.map((product, idx) => (
-                            <WishItem key={idx} product={product} reload={refetch} />
-                        ))
-                    }
-                </div>
-                {
-                    wish?.length === 0 &&
-                    <div className="flex items-center justify-center">
-                        <img className="h-64 w-64 rounded-full" src="https://i.ibb.co/W27KqWw/Bk-Qx-D7wtn-Z.gif" alt="no data found" />
-                    </div>
-                }
-            </div>
+  const [wish] = useWish();
+  return (
+    <>
+      <Helmet><title>All About Craft BD | Wishlist</title></Helmet>
+      <PageHead title="Wishlist" sub={wish.length ? `${wish.length} saved` : null} />
+      {wish.length === 0 ? (
+        <Empty icon={<MdFavoriteBorder />} title="Nothing saved yet" text="Tap the heart on any product to keep it here." />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 md:gap-5 xl:grid-cols-3">
+          {wish.map((p) => <Product key={p._id} product={{ ...p, productGroupId: undefined }} />)}
         </div>
-    )
+      )}
+    </>
+  );
 }

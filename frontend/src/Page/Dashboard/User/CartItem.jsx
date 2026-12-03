@@ -1,253 +1,62 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { MdDeleteOutline } from "react-icons/md";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
-import Swal from "sweetalert2";
-import { MdDelete } from "react-icons/md";
 import useDatabaseUser from "../../../Hooks/useDatabaseUser";
+import { failed } from "../../../Components/notify";
+import { Stepper, finalPrice, money } from "../../../Components/ui";
 
-export default function CartItem({ product, reload, message, isGrouped }) {
+export default function CartItem({ product, reload }) {
   const [databaseUser] = useDatabaseUser();
   const axiosPublic = useAxiosPublic();
-  const navigate = useNavigate();
-  const [quantity, setQuantity] = useState(product.orderedQuantity || 0);
+  const [busy, setBusy] = useState(false);
+  const qty = product.orderedQuantity || 0;
+  const soldOut = product.quantity < 1;
+  const short = !soldOut && qty > product.quantity;
+  const url = `/products/${product.name}`;
 
-  useEffect(() => {
-    setQuantity(product.orderedQuantity);
-  }, [product.orderedQuantity]);
-
-  const handleQuantityChange = async (change) => {
-    const newQuantity = quantity + change;
-
-    // ... (rest of function same, no changes needed)
-    if (newQuantity < 1) {
-      Swal.fire({
-        icon: "error",
-        title: "Quantity must be at least 1",
-      });
-      return;
-    }
-
-    if (newQuantity > product?.quantity) {
-      Swal.fire({
-        icon: "error",
-        title: `Only ${product?.quantity} items available in stock`,
-      });
-      return;
-    }
-
-    const cart = {
-      email: databaseUser?.email,
-      productId: product._id,
-      variant: product?.variant,
-      quantity: newQuantity,
-    };
-
+  const run = async (request) => {
+    setBusy(true);
     try {
-      const response = await axiosPublic.patch(`/cart`, cart);
-      if (response?.data?.modifiedCount > 0) {
-        setQuantity(newQuantity);
-        reload();
-      }
+      await request();
+      await reload();
     } catch (err) {
-      console.error("Error updating cart:", err);
-      Swal.fire({
-        icon: "error",
-        title: "Error updating cart",
-      });
+      failed(err, "Your cart was not updated.");
+    } finally {
+      setBusy(false);
     }
   };
-
-  const handleInputChange = async (value) => {
-    const numValue = parseInt(value) || 1;
-    const newQuantity = Math.max(1, Math.min(product?.quantity, numValue));
-
-    const cart = {
-      email: databaseUser?.email,
-      productId: product._id,
-      variant: product?.variant,
-      quantity: newQuantity,
-    };
-
-    try {
-      const response = await axiosPublic.patch(`/cart`, cart);
-      if (response?.data?.modifiedCount > 0) {
-        setQuantity(newQuantity);
-        reload();
-      }
-    } catch (err) {
-      console.error("Error updating cart:", err);
-    }
-  };
-
-  const handleDeleteCartProduct = () => {
-    const variantText = product?.variant?.name ? ` - ${product?.variant?.name}` : '';
-
-    Swal.fire({
-      title: "Are you sure?",
-      text: `Remove "${product?.name}${variantText}" from cart?`,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#7d2249",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, remove it!",
-    }).then((result) => {
-      if (result.isConfirmed) {
-        axiosPublic
-          .delete(`/cart`, {
-            params: {
-              email: databaseUser?.email,
-              productId: product?._id,
-              variant: product?.variant?.name,
-            },
-          })
-          .then((res) => {
-            if (res.data.deletedCount > 0) {
-              Swal.fire({
-                title: "Removed!",
-                text: `${product?.name}${variantText} removed from cart.`,
-                icon: "success",
-                timer: 1500,
-                showConfirmButton: false,
-              });
-              reload();
-            }
-          })
-          .catch((error) => {
-            console.error("Error deleting product from cart:", error);
-            Swal.fire({
-              icon: "error",
-              title: "Error removing item",
-            });
-          });
-      }
-    });
-  };
-
-  const handleNavigateToProduct = () => {
-    // Navigate using product name to match the route definition
-    navigate(`/products/${product?.name}`);
-  };
-
-  const price = product.price - (product.price * product.discount / 100);
-  const totalPrice = price * quantity;
-
-  // Out of stock (0 quantity) OR Admin Message
-  if (product.quantity === 0 || message) {
-    return (
-      <div className="relative bg-red-50 border border-red-200 rounded-lg p-3">
-        <button
-          onClick={handleDeleteCartProduct}
-          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center bg-red-100 hover:bg-red-200 rounded-full text-red-600 transition"
-        >
-          <MdDelete size={16} />
-        </button>
-
-        <div className="flex gap-3 pr-8">
-          <img
-            src={product?.images[0]}
-            alt={product?.name}
-            className="w-20 h-20 object-cover rounded opacity-50 grayscale"
-          />
-          <div className="flex-1">
-            <h3 className="font-semibold text-red-700 text-sm">{product?.name}</h3>
-            {product?.variant?.name && <p className="text-xs text-red-600">{product.variant.name}</p>}
-            <p className="text-red-500 text-xs mt-1 font-bold">
-              {product.quantity === 0 ? "OUT OF STOCK" : message}
-            </p>
-            {product.quantity === 0 && (
-              <p className="text-red-400 text-[10px] mt-0.5">Please remove to proceed</p>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const setQty = (quantity) => run(() => axiosPublic.patch(`/cart`, { email: databaseUser?.email, productId: product._id, variant: product.variant, quantity }));
+  const remove = () => run(() => axiosPublic.delete(`/cart`, { params: { email: databaseUser?.email, productId: product._id, variant: product.variant?.name } }));
 
   return (
-    <div className={`relative bg-white rounded-lg p-3 ${isGrouped ? '' : 'shadow-sm hover:shadow-md'} transition`}>
-      {/* Delete button - upper right corner */}
-      <button
-        onClick={handleDeleteCartProduct}
-        className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center bg-red-50 hover:bg-red-100 rounded-full text-red-600 transition border border-red-200"
-      >
-        <MdDelete size={16} />
-      </button>
-
-      <div className="flex gap-3 pr-8">
-        {/* Product Image - Clickable */}
-        <div className="flex-shrink-0 cursor-pointer" onClick={handleNavigateToProduct}>
-          <img
-            src={product?.images[0]}
-            alt={product?.name}
-            className="w-20 h-20 object-cover rounded border border-gray-200 hover:border-blue-400 transition"
-          />
+    <li className={`card flex gap-3 p-3 ${soldOut || short ? "ring-2 ring-red-300" : ""} ${busy ? "opacity-60" : ""}`}>
+      <Link to={url} className="shrink-0">
+        <img src={product.images?.[0]} alt="" className={`h-24 w-24 rounded-xl object-cover ${soldOut ? "grayscale" : ""}`} />
+      </Link>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-start gap-2">
+          <Link to={url} className="line-clamp-2 flex-1 font-semibold hover:text-wine">
+            {product.name}{product.variant?.name ? ` (${product.variant.name})` : ""}
+          </Link>
+          <button type="button" onClick={remove} disabled={busy} aria-label={`Remove ${product.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl text-ink/50 hover:bg-red-50 hover:text-red-600">
+            <MdDeleteOutline />
+          </button>
         </div>
-
-        {/* Product Details */}
-        <div className="flex-1 min-w-0">
-          {/* Name and Variant - Clickable */}
-          <div onClick={handleNavigateToProduct} className="cursor-pointer">
-            <h3 className="font-semibold text-gray-900 hover:text-wine transition text-sm line-clamp-1">
-              {product?.name}
-            </h3>
-
-            {product?.variant?.name && (
-              <p className="text-xs text-gray-600 mt-0.5">{product.variant.name}</p>
-            )}
-
-            {product.orderedQuantity > product.quantity && (
-              <div className="bg-red-50 text-red-600 text-xs px-2 py-1 rounded mt-1 border border-red-200 font-medium">
-                Stock Shortage: Only {product.quantity} available.
-              </div>
-            )}
-          </div>
-
-          {/* Price and Stock */}
-          <div className="mt-1.5">
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-bold text-gray-900">৳{totalPrice.toFixed(2)}</span>
-              {product.discount > 0 && (
-                <>
-                  <del className="text-xs text-gray-400">৳{(product.price * quantity).toFixed(2)}</del>
-                  <span className="text-xs text-green-600 font-medium">-{product.discount}%</span>
-                </>
-              )}
-            </div>
-
-            <p className="text-xs text-gray-500 mt-0.5">
-              Stock: <span className={product.quantity < 5 ? "text-orange-600 font-medium" : ""}>{product.quantity} available</span>
-            </p>
-          </div>
-
-          {/* Quantity Selector */}
-          <div className="mt-2">
-            <div className="inline-flex items-center bg-gray-100 rounded-lg overflow-hidden border border-gray-300">
-              <button
-                onClick={() => handleQuantityChange(-1)}
-                disabled={quantity <= 1}
-                className="w-7 h-7 flex items-center justify-center text-gray-700 hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed transition font-bold"
-              >
-                −
-              </button>
-              <input
-                type="number"
-                min="1"
-                max={product.quantity}
-                value={quantity}
-                onChange={(e) => handleInputChange(e.target.value)}
-                className="w-10 h-7 text-center font-semibold text-xs text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-1 focus:ring-wine"
-              />
-              <button
-                onClick={() => handleQuantityChange(1)}
-                disabled={quantity >= product.quantity}
-                className="w-7 h-7 flex items-center justify-center text-gray-700 hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed transition font-bold"
-              >
-                +
-              </button>
-            </div>
-          </div>
+        {soldOut && <p className="text-sm font-semibold text-red-600">Sold out. Remove it to order.</p>}
+        {short && (
+          <button type="button" onClick={() => setQty(product.quantity)} className="self-start text-sm font-semibold text-red-600 underline">
+            Only {product.quantity} left. Use {product.quantity}
+          </button>
+        )}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+          {!soldOut && <Stepper value={qty} min={1} max={product.quantity} onChange={(n) => !busy && setQty(n)} />}
+          <p className="ml-auto font-display text-xl font-bold text-wine">
+            {money(finalPrice(product) * qty)}
+            {product.discount > 0 && <del className="ml-1.5 text-sm font-medium text-ink/45">{money(product.price * qty)}</del>}
+          </p>
         </div>
       </div>
-    </div>
+    </li>
   );
 }

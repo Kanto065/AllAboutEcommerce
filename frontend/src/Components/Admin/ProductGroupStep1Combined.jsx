@@ -525,7 +525,7 @@ export default function ProductGroupStep1Combined({
                     <button
                         type="button"
                         onClick={handleAddVariant}
-                        className="flex items-center gap-2 px-4 py-3 bg-green-500 text-white rounded-t-lg hover:bg-green-600 transition border-t-2 border-x-2 border-green-500"
+                        className="flex items-center gap-2 px-4 py-3 bg-wine text-white rounded-t-lg hover:bg-wine transition border-t-2 border-x-2 border-green-500"
                     >
                         <IoMdAdd className="text-xl" />
                         <span className="font-medium">Add Variant</span>

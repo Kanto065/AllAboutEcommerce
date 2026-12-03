@@ -1,124 +1,68 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import Swal from "sweetalert2";
 import { Helmet } from "react-helmet-async";
+import Swal from "sweetalert2";
+import toast from "react-hot-toast";
+import { IoPersonCircle, IoSearch } from "react-icons/io5";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
-import { IoPersonCircle } from "react-icons/io5";
+import useAuth from "../../../Hooks/useAuth";
+import { failed } from "../../../Components/notify";
+import { Chip, PageHead } from "../../../Components/ui";
 
-const AllUsers = () => {
-    const axiosPublic = useAxiosPublic()
-    const { data: users = [], refetch } = useQuery({
-        queryKey: ['users'],
-        queryFn: async () => {
-            const res = await axiosPublic.get('/Users');
-            return res.data;
-        } 
-    })
-    const handleChangeStatus = (email, status) => {
-        Swal.fire({
-            title: "Are you sure?",
-            text: `You want to make ${status} him...!`,
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#7d2249",
-            cancelButtonColor: "#d33",
-            confirmButtonText: `Yes, Make ${status} !`
-        }).then((result) => {
-            if (result.isConfirmed) {
+export default function AllUsers() {
+  const axiosPublic = useAxiosPublic();
+  const { user: me } = useAuth();
+  const [q, setQ] = useState("");
+  const [adminsOnly, setAdminsOnly] = useState(false);
+  const [limit, setLimit] = useState(30);
+  const { data: users = [], refetch } = useQuery({ queryKey: ["users"], queryFn: async () => (await axiosPublic.get("/users")).data });
 
-                axiosPublic.patch(`/updateUserRole/${email}`, { status })
-                    .then(res => {
-                        console.log(res.data)
-                        if (res.data.modifiedCount > 0) {
-                            Swal.fire({
-                                title: "Created!",
-                                text: `User Role change by ${status}.`,
-                                icon: "success"
-                            });
-                            refetch()
-                        }
-                    })
-            }
-        });
+  const term = q.trim().toLowerCase();
+  const list = users.filter((u) => (!adminsOnly || u.role === "admin") && (!term || [u.name, u.email, u.phone].some((v) => String(v || "").toLowerCase().includes(term))));
+
+  const changeRole = async (u) => {
+    const status = u.role === "admin" ? "user" : "admin";
+    const { isConfirmed } = await Swal.fire({
+      title: status === "admin" ? "Make this person an admin?" : "Remove admin access?",
+      text: u.email, icon: "warning", showCancelButton: true, confirmButtonText: "Yes, change", confirmButtonColor: "#7d2249",
+    });
+    if (!isConfirmed) return;
+    try {
+      await axiosPublic.patch(`/updateUserRole/${u.email}`, { status });
+      await refetch();
+      toast.success("Role updated");
+    } catch (err) {
+      failed(err);
     }
+  };
 
-    
-    const handleDelete = (id) => {
-        Swal.fire({
-            title: "Are you sure?",
-            text: "You won't be able to revert this!",
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#7d2249",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes, delete it!"
-        }).then((result) => {
-            if (result.isConfirmed) {
-                axiosPublic.delete(`/users/${id}`)
-                    .then(res => {
-                        if (res.data?.deletedCount) {
-                            Swal.fire({
-                                title: "Deleted!",
-                                text: "User has been deleted.",
-                                icon: "success"
-                            });
-                            refetch();
-                        }
-                    });
-            }
-        });
-    };
-
-
-    return (
-        <div className="px-5 md:px-0">
-            <Helmet>
-                <title>All About Craft BD | All User</title>
-            </Helmet>
-            <div>
-                <h2 className="text-4xl font-medium p-3">Total User: {users.length}</h2>
+  return (
+    <>
+      <Helmet><title>All About Craft BD | Users</title></Helmet>
+      <PageHead title="Users" sub={`${users.length} accounts`} />
+      <div className="mb-4 flex gap-2">
+        <label className="relative block flex-1">
+          <IoSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/45" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by name, email or phone" aria-label="Find users" className="field rounded-full pl-11" />
+        </label>
+        <Chip active={adminsOnly} onClick={() => setAdminsOnly(!adminsOnly)}>Admins</Chip>
+      </div>
+      <ul className="card divide-y divide-ink/10">
+        {list.slice(0, limit).map((u) => (
+          <li key={u._id} className="flex flex-wrap items-center gap-3 p-3">
+            {u.image ? <img src={u.image} alt="" loading="lazy" className="h-11 w-11 rounded-full object-cover" /> : <IoPersonCircle className="text-[44px] text-ink/30" />}
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{u.name || "No name"}</p>
+              <p className="truncate text-sm text-ink/60">{u.email}{u.phone ? ` · ${u.phone}` : ""}</p>
             </div>
-            <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-8">
-                {
-                    users?.map((user, idx) =>
-                        <div key={idx} className="w-full rounded-md overflow-hidden shadow-lg bg-white p-4 relative ">
-                            <div className="w-full z-50">
-                                {user?.image ?
-                                    <img className="w-28 h-28 rounded-full mx-auto border-2 p-1" src={user?.image} alt={`${user?.name} Profile Picture`} />
-                                    :
-                                    <IoPersonCircle className='text-[110px] text-gray-700 rounded-full  mx-auto border p-0.5' />}
-                            </div>
-                            <div className="text-center mt-4">
-                                <h5 className="text-lg font-semibold text-gray-600">Name: {user?.name}</h5>
-                                <p className="text-gray-600 mt-2">Email: {user?.email}</p>
-                                <h5 className="text-xl font-semibold text-gray-800">ID: <span className="text-lg">{user?._id}</span></h5>
-                            </div>
-                            <div className="mt-4">
-                                <div className="text-sm text-gray-600">
-                                    <strong>Role:</strong> {user?.role}
-                                </div>
-                                <div className="text-sm text-gray-600">
-                                    <strong>Phone:</strong> {user?.phone}
-                                </div>
-                                <div className="text-sm text-gray-600">
-                                    <strong>Location:</strong> {user?.location}
-                                </div>
-                                <div className="text-sm text-gray-600">
-                                    <strong>AccessToken:</strong> {user?.accessToken}
-                                </div>
-                            </div>
-                            <button 
-                            // onClick={() => handleDelete(user?._id)} 
-                            className="w-6 mr-2 transform hover:text-red-500 hover:scale-110 absolute top-2 right-0 bg-gray-200 rounded-full">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-                    )
-                }
-            </div>
-        </div>
-    );
-};
-
-export default AllUsers;
+            {u.role === "admin" && <span className="rounded-full bg-wine-tint px-3 py-1 text-xs font-bold text-wine">Admin</span>}
+            {u.email?.toLowerCase() !== me?.email?.toLowerCase() && (
+              <button type="button" onClick={() => changeRole(u)} className="btn-line text-sm">{u.role === "admin" ? "Remove admin" : "Make admin"}</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {list.length > limit && <button type="button" className="btn-line mt-4 w-full" onClick={() => setLimit(limit + 30)}>Show more ({list.length - limit} left)</button>}
+    </>
+  );
+}

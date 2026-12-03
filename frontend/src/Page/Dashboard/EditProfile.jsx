@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import Swal from "sweetalert2";
+import { PageHead } from "../../Components/ui";
 import { api as axios } from "../../Hooks/useAxiosPublic";
 
 const EditProfile = () => { 
@@ -88,54 +89,26 @@ const EditProfile = () => {
         }
     };
 
+    const text = [["Name", name, setName, "name", "text"], ["Mobile number", phone, setPhone, "tel", "tel"], ["Delivery address", location, setLocation, "street-address", "text"]];
+
     return (
-        <div className="max-w-[90%] 2xl:max-w-7xl mx-auto">
-            <h3 className="text-3xl font-medium mb-8">Edit Profile</h3>
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="">
-                    <label className="text-lg font-bold">Name:</label><br />
-                    <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="border mt-1 p-2 rounded-lg w-full"
-                        required
-                    />
+        <>
+            <PageHead title="Edit profile" sub="We use these to fill in checkout for you." />
+            <form onSubmit={handleSubmit} className="card max-w-xl space-y-4 p-5">
+                {text.map(([label, value, set, auto, type]) => (
+                    <label key={label} className="block"><span className="label">{label}</span>
+                        <input type={type} autoComplete={auto} value={value} onChange={(e) => set(e.target.value)} className="field" required />
+                    </label>
+                ))}
+                <label className="block"><span className="label">Profile photo</span>
+                    <input type="file" accept="image/*" onChange={handleImageChange} className="field py-2 text-sm" />
+                </label>
+                <div className="flex gap-2">
+                    <button type="submit" className="btn-wine disabled:opacity-50" disabled={loader}>{loader ? "Saving..." : "Save changes"}</button>
+                    <button type="button" className="btn-line" onClick={() => navigate("/dashboard")}>Cancel</button>
                 </div>
-                <div className="">
-                    <label className="text-lg font-bold">Phone:</label><br />
-                    <input
-                        type="text"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="border mt-1 p-2 rounded-lg w-full"
-                        required
-                    />
-                </div>
-                <div className="">
-                    <label className="text-lg font-bold">Location:</label><br />
-                    <input
-                        type="text"
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
-                        className="border mt-1 p-2 rounded-lg w-full"
-                        required
-                    />
-                </div>
-                <div className="">
-                    <label className="text-lg font-bold">Profile Image:</label><br />
-                    <input
-                        type="file"
-                        onChange={handleImageChange}
-                        className="border mt-1 p-2 rounded-lg w-full"
-                    />
-                </div>
-                <button type="submit" className={`flex items-center bg-wine text-white py-2 px-4 rounded-md`}>
-                    <span>{loader ? 'Updating...' : 'Update Profile'}</span>
-                    {loader && <p className="border-t rounded-xl border-black border-solid w-4 h-4 animate-spin ml-2"></p>}
-                </button>
             </form>
-        </div>
+        </>
     );
 };
 

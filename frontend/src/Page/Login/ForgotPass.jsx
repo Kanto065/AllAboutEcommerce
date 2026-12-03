@@ -1,68 +1,34 @@
-import { useState } from 'react';
-import useAuth from '../../Hooks/useAuth';
-import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import useAuth from "../../Hooks/useAuth";
+import AuthCard from "../../Components/AuthCard";
 
-const ForgotPass = () => {
-    const { forgotPassword } = useAuth();
-    const [email, setEmail] = useState('');
-    const [message, setMessage] = useState(''); 
-    const [loader, setLoader] = useState(false)
+export default function ForgotPass() {
+  const { forgotPassword } = useAuth();
+  const [message, setMessage] = useState(null);
+  const [busy, setBusy] = useState(false);
 
-    const handleForgotPassword = async () => {
-        setLoader(true) 
-        try {
-            await forgotPassword(email);
-            // Display a custom success message when the email is found
-            setMessage('Password reset email sent. Check your inbox.');
-        } catch (error) {
-            // Check if the error is related to the email not being found
-            if (error.code === 'auth/user-not-found') {
-                setMessage('No account found with this email.');
-            } else {
-                setMessage(`Error: ${error.message}`);
-            }
-        } finally {
-            setLoader(false);
-        }
-    };
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await forgotPassword(new FormData(e.target).get("email"));
+      setMessage({ ok: true, text: "Check your inbox (and spam) for the reset link." });
+    } catch (error) {
+      setMessage({ ok: false, text: error.code === "auth/user-not-found" ? "No account uses this email." : error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
 
-    return (
-        <div className='min-h-screen lg:w-10/12 mx-auto flex justify-center items-center'>
-            <Helmet>
-                <title>All About Craft BD | Forgot Password</title>
-            </Helmet>
-            <div className='border px-5 py-12 space-y-4 rounded-xl shadow-lg'>
-                <div className="text-center space-y-2 mb-5">
-                    <h1 className="text-center text-3xl font-semibold">Welcome to All About Craft BD</h1>
-                    <p className="text-xl">Recover Your Password</p>
-                </div>
-                <div>
-                    <label className="label">
-                        <span className="label-text">Email*</span>
-                    </label>
-                    <input
-                        type="email"
-                        placeholder="Enter your email"
-                        className="border mt-0.5 p-2 rounded-lg w-full"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                    />
-                </div>
-                <button onClick={handleForgotPassword} className="w-8/12 mx-auto p-2 rounded-lg text-xl bg-[#fecd28] flex justify-center items-center">
-                    <span>{loader || "Reset Password"}</span>
-                    {
-                        loader && <p className="border-t rounded-xl border-black border-solid w-4 h-4 animate-spin"></p>
-                    }
-                </button>
-                <p className={`text-center mt-3 ${message.includes('Error') ? 'text-red-500' : 'text-green-500'}`}>{message}</p>
-                <hr />
-                <div className="mt-10">
-                    <p className="">Back to Login page! <Link to={"/login"} className="text-wine">Login...</Link></p>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-export default ForgotPass;
+  return (
+    <AuthCard title="Reset password" sub="We will email you a reset link.">
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block"><span className="label">Email</span><input name="email" type="email" autoComplete="email" className="field" required /></label>
+        <button className="btn-wine w-full disabled:opacity-50" disabled={busy}>{busy ? "Sending..." : "Send reset link"}</button>
+        {message && <p role="alert" className={`text-center font-medium ${message.ok ? "text-emerald-700" : "text-red-600"}`}>{message.text}</p>}
+      </form>
+      <p className="text-center"><Link to="/login" className="font-semibold text-wine underline">Back to sign in</Link></p>
+    </AuthCard>
+  );
+}

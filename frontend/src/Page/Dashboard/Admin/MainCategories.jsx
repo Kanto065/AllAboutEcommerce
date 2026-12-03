@@ -146,7 +146,7 @@ const MainCategories = () => {
             </ul>
             {mainCategories?.length === 0 && (
                 <div className="flex items-center justify-center">
-                    <img className="h-64 w-64 rounded-full" src="https://i.ibb.co/W27KqWw/Bk-Qx-D7wtn-Z.gif" alt="" />
+                    <p className="py-10 text-center text-ink/60">Nothing here yet.</p>
                 </div>
             )}
         </div>

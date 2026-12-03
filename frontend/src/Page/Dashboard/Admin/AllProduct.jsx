@@ -1,256 +1,86 @@
-import Swal from "sweetalert2";
-import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import Swal from "sweetalert2";
+import toast from "react-hot-toast";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
-import AddProduct from "./AddProduct";
-import AddProductGroup from "./AddProductGroup";
+import { IoSearch } from "react-icons/io5";
 import useAllProducts from "../../../Hooks/useAllProducts";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
+import { failed } from "../../../Components/notify";
+import { Chip, PageHead, finalPrice, money } from "../../../Components/ui";
+import AddProduct from "./AddProduct";
+import AddProductGroup from "./AddProductGroup";
+
+const STOCK = { "": () => true, low: (p) => p.quantity > 0 && p.quantity < 5, out: (p) => p.quantity < 1 };
 
 export default function AllProduct() {
-    const [allProducts, refetch] = useAllProducts();
-    const axiosPublic = useAxiosPublic();
-    const [add, setAdd] = useState(false);
-    const [addGroup, setAddGroup] = useState(false);
+  const [products, refetch] = useAllProducts(false);
+  const axiosPublic = useAxiosPublic();
+  const [adding, setAdding] = useState("");
+  const [q, setQ] = useState("");
+  const [stock, setStock] = useState("");
+  const [limit, setLimit] = useState(30);
 
-    // Pagination state
-    const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(100);
+  const term = q.trim().toLowerCase();
+  const list = products.filter(
+    (p) => STOCK[stock](p) && (!term || [p.name, p.productGroupName, p.sku, p.category, p.mainCategory].some((v) => String(v || "").toLowerCase().includes(term)))
+  );
 
-    // Calculate pagination
-    const indexOfLastItem = currentPage * itemsPerPage;
-    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-    const currentProducts = allProducts.slice(indexOfFirstItem, indexOfLastItem);
-    const totalPages = Math.ceil(allProducts.length / itemsPerPage);
+  const remove = async (p) => {
+    const { isConfirmed } = await Swal.fire({ title: `Delete "${p.name}"?`, text: "This cannot be undone.", icon: "warning", showCancelButton: true, confirmButtonText: "Delete product", confirmButtonColor: "#dc2626" });
+    if (!isConfirmed) return;
+    try {
+      await axiosPublic.delete(`/deleteProduct/${p._id}`);
+      await refetch();
+      toast.success("Product deleted");
+    } catch (err) {
+      failed(err);
+    }
+  };
 
-    const handlePageChange = (pageNumber) => {
-        setCurrentPage(pageNumber);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    const handleItemsPerPageChange = (value) => {
-        setItemsPerPage(Number(value));
-        setCurrentPage(1); // Reset to first page
-    };
-
-    // Pagination component
-    const Pagination = () => (
-        <div className="flex items-center justify-between my-4 flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-                <span className="text-sm text-gray-600">
-                    Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, allProducts.length)} of {allProducts.length} products
-                </span>
-                <div className="flex items-center gap-2">
-                    <label className="text-sm text-gray-600">Show:</label>
-                    <select
-                        value={itemsPerPage}
-                        onChange={(e) => handleItemsPerPageChange(e.target.value)}
-                        className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:border-wine"
-                    >
-                        <option value="10">10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="75">75</option>
-                        <option value="100">100</option>
-                        <option value="125">125</option>
-                        <option value="150">150</option>
-                        <option value="175">175</option>
-                        <option value="200">200</option>
-                    </select>
-                </div>
-            </div>
-            <div className="flex gap-2">
-                <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className={`px-3 py-1 rounded ${currentPage === 1
-                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                        : 'bg-wine text-white hover:bg-wine'
-                        }`}
-                >
-                    Previous
-                </button>
-
-                {[...Array(totalPages)].map((_, index) => {
-                    const pageNumber = index + 1;
-                    // Show first page, last page, current page, and pages around current
-                    if (
-                        pageNumber === 1 ||
-                        pageNumber === totalPages ||
-                        (pageNumber >= currentPage - 1 && pageNumber <= currentPage + 1)
-                    ) {
-                        return (
-                            <button
-                                key={pageNumber}
-                                onClick={() => handlePageChange(pageNumber)}
-                                className={`px-3 py-1 rounded ${currentPage === pageNumber
-                                    ? 'bg-wine text-white'
-                                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                                    }`}
-                            >
-                                {pageNumber}
-                            </button>
-                        );
-                    } else if (
-                        pageNumber === currentPage - 2 ||
-                        pageNumber === currentPage + 2
-                    ) {
-                        return <span key={pageNumber} className="px-2">...</span>;
-                    }
-                    return null;
-                })}
-
-                <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className={`px-3 py-1 rounded ${currentPage === totalPages
-                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                        : 'bg-wine text-white hover:bg-wine'
-                        }`}
-                >
-                    Next
-                </button>
-            </div>
+  return (
+    <>
+      <Helmet><title>All About Craft BD | Products</title></Helmet>
+      <PageHead title="Products" sub={`${products.length} items`}>
+        <div className="flex gap-2">
+          <button type="button" className="btn-line" onClick={() => setAdding(adding === "one" ? "" : "one")}>{adding === "one" ? "Cancel" : "Add product"}</button>
+          <button type="button" className="btn-wine" onClick={() => setAdding(adding === "group" ? "" : "group")}>{adding === "group" ? "Cancel" : "Add with options"}</button>
         </div>
-    );
-
-    const handleDelete = (id) => {
-        Swal.fire({
-            title: "Are you sure?",
-            text: "You won't be able to revert this!",
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#7d2249",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes, delete it!"
-        }).then((result) => {
-            if (result.isConfirmed) {
-                axiosPublic.delete(`/deleteProduct/${id}`)
-                    .then(res => {
-                        if (res.data?.deletedCount) {
-                            Swal.fire({
-                                title: "Deleted!",
-                                text: "Your product has been deleted.",
-                                icon: "success"
-                            });
-                            refetch();
-                        }
-                    });
-            }
-        });
-    };
-
-    return (
-        <div className="container mx-auto p-4">
-            <Helmet>
-                <title>All About Craft BD | All Products</title>
-            </Helmet>
-            <h2 className="text-center text-3xl font-semibold my-4">Total Products: {allProducts.length}</h2>
-            <div className="my-3 flex flex-col gap-3 items-start">
-                <button onClick={() => {
-                    setAdd(!add);
-                    setAddGroup(false);
-                }} className="group relative z-0 h-10 py-2 px-5 overflow-hidden bg-indigo-600 text-white rounded">
-                    <span
-                        className="absolute inset-y-0 left-0 w-0 transform bg-white transition-all duration-700 group-hover:w-full group-hover:duration-300"></span>
-                    <span
-                        className="absolute inset-y-0 left-0 w-0 transform bg-wine transition-all duration-500 group-hover:w-full group-hover:duration-700"></span>
-                    <span
-                        className="absolute inset-y-0 left-0 w-0 transform bg-blue-900 transition-all duration-300 group-hover:w-1/2 group-hover:duration-500"></span>
-                    <span className="relative z-10 text-center w-full h-full flex items-center justify-center text-white">
-                        {add ? "Cancel" : "Add Single Product"}
-                    </span>
-                </button>
-                <button onClick={() => {
-                    setAddGroup(!addGroup);
-                    setAdd(false);
-                }} className="group relative z-0 h-10 py-2 px-5 overflow-hidden bg-green-600 text-white rounded">
-                    <span
-                        className="absolute inset-y-0 left-0 w-0 transform bg-white transition-all duration-700 group-hover:w-full group-hover:duration-300"></span>
-                    <span
-                        className="absolute inset-y-0 left-0 w-0 transform bg-green-500 transition-all duration-500 group-hover:w-full group-hover:duration-700"></span>
-                    <span
-                        className="absolute inset-y-0 left-0 w-0 transform bg-green-900 transition-all duration-300 group-hover:w-1/2 group-hover:duration-500"></span>
-                    <span className="relative z-10 text-center w-full h-full flex items-center justify-center text-white">
-                        {addGroup ? "Cancel" : "Add Product With Variants"}
-                    </span>
-                </button>
-                {
-                    add && <AddProduct setAdd={setAdd} setReload={refetch} presentProduct={allProducts?.length} />
-                }
-                {
-                    addGroup && <AddProductGroup setAdd={setAddGroup} setReload={refetch} />
-                }
-            </div>
-
-            {/* Pagination - Top */}
-            {allProducts.length > 0 && <Pagination />}
-
-            <div className="overflow-x-auto">
-                <table className="table-auto w-full bg-white shadow-md rounded">
-                    <thead>
-                        <tr className="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
-                            <th className="py-3 px-6 text-left">Product Name</th>
-                            <th className="py-3 px-6 text-left">MainCategory</th>
-                            <th className="py-3 px-6 text-left">Category</th>
-                            <th className="py-3 px-6 text-left">SubCategory</th>
-                            <th className="py-3 px-6 text-center">Cost</th>
-                            <th className="py-3 px-6 text-center">Price</th>
-                            <th className="py-3 px-6 text-center">Quantity</th>
-                            <th className="py-3 px-6 text-center">Discounts(%)</th>
-                            <th className="py-3 px-6 text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody className="text-gray-600 text-sm font-light">
-                        {currentProducts?.map(product => (
-                            <tr key={product?._id} className="border-b border-gray-200 hover:bg-gray-100">
-                                <td className="py-3 px-6 text-left flex w-80 ">
-                                    <Link to={`/products/${product?.name}`} className="flex items-start hover:text-wine">
-                                        <img
-                                            src={product?.images[0]}
-                                            alt={product?.name}
-                                            className="w-10 h-10 object-cover rounded mr-2"
-                                        />
-                                        <div className="flex flex-col">
-                                            <span className="font-medium line-clamp-2">{product?.name}</span>
-                                            {product?.productGroupId && (
-                                                <span className="text-xs bg-wine-tint text-wine px-2 py-0.5 rounded mt-1 w-fit">
-                                                    🔗 Product Group
-                                                </span>
-                                            )}
-                                        </div>
-                                    </Link>
-                                </td>
-                                <td className="py-3 px-6 text-left">{product?.mainCategory}</td>
-                                <td className="py-3 px-6 text-left">{product?.category}</td>
-                                <td className="py-3 px-6 text-left">{product?.subCategory}</td>
-                                <td className="py-3 px-6 text-center">{product?.cost}৳</td>
-                                <td className="py-3 px-6 text-center">{product?.price}৳</td>
-                                <td className="py-3 px-6 text-center">{product?.quantity}</td>
-                                <td className="py-3 px-6 text-center">{product?.discount}%</td>
-                                <td className="py-3 px-6 text-center">
-                                    <div className="flex item-center justify-center space-x-2">
-                                        <Link
-                                            to={`/dashboard/admin/allproducts/${product?.name}`}
-                                            className="mr-2 transform hover:text-wine hover:scale-110 transition">
-                                            <FiEdit2 size={20} />
-                                        </Link>
-                                        <button
-                                            onClick={() => handleDelete(product?._id)}
-                                            className="mr-2 transform hover:text-red-500 hover:scale-110 transition">
-                                            <FiTrash2 size={20} />
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-
-            {/* Pagination - Bottom */}
-            {allProducts.length > 0 && <Pagination />}
+      </PageHead>
+      {adding === "one" && <AddProduct setAdd={() => setAdding("")} setReload={refetch} presentProduct={products.length} />}
+      {adding === "group" && <AddProductGroup setAdd={() => setAdding("")} setReload={refetch} />}
+      <div className="mb-4 space-y-3">
+        <label className="relative block">
+          <IoSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/45" />
+          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(30); }} placeholder="Find by name, SKU or category" aria-label="Find products" className="field rounded-full pl-11" />
+        </label>
+        <div className="no-bar flex gap-2 overflow-x-auto">
+          <Chip active={!stock} onClick={() => setStock("")}>All {products.length}</Chip>
+          <Chip active={stock === "low"} onClick={() => setStock("low")}>Low stock {products.filter(STOCK.low).length}</Chip>
+          <Chip active={stock === "out"} onClick={() => setStock("out")}>Sold out {products.filter(STOCK.out).length}</Chip>
         </div>
-    );
+      </div>
+      <ul className="card divide-y divide-ink/10">
+        {list.slice(0, limit).map((p) => (
+          <li key={p._id} className="flex items-center gap-3 p-3">
+            <img src={p.images?.[0]} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+            <div className="min-w-0 flex-1">
+              <Link to={`/products/${p.name}`} className="line-clamp-1 font-semibold hover:text-wine">{p.name}</Link>
+              <p className="truncate text-sm text-ink/60">{[p.mainCategory, p.category, p.subCategory].filter(Boolean).join(" / ")}</p>
+              <p className="text-sm">
+                <span className="font-semibold text-wine">{money(finalPrice(p))}</span>
+                {p.discount > 0 && ` (${p.discount}% off)`}
+                {p.cost ? ` · cost ${money(p.cost)}` : ""} · <span className={p.quantity < 5 ? "font-bold text-red-600" : ""}>{p.quantity} in stock</span>
+              </p>
+            </div>
+            <Link to={`/dashboard/Admin/allProducts/${p.name}`} aria-label={`Edit ${p.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-wine-tint hover:text-wine"><FiEdit2 /></Link>
+            <button type="button" onClick={() => remove(p)} aria-label={`Delete ${p.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-red-50 hover:text-red-600"><FiTrash2 /></button>
+          </li>
+        ))}
+        {list.length === 0 && <li className="p-8 text-center text-ink/60">No products match.</li>}
+      </ul>
+      {list.length > limit && <button type="button" className="btn-line mt-4 w-full" onClick={() => setLimit(limit + 30)}>Show more ({list.length - limit} left)</button>}
+    </>
+  );
 }

@@ -353,7 +353,7 @@ export default function ProductGroupStep3({
                     <button
                         type="button"
                         onClick={() => handlePublish(false)}
-                        className="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition flex items-center gap-2"
+                        className="px-6 py-2 bg-wine text-white rounded hover:bg-wine transition flex items-center gap-2"
                         disabled={loading}
                     >
                         {loading && !saveAsDraft ? (

@@ -13,6 +13,11 @@
 @layer components {
   .wrap { @apply mx-auto w-full max-w-[1280px] px-4 md:px-6; }
   .section-title { @apply font-display text-2xl font-bold md:text-4xl; }
+  .card { @apply rounded-2xl bg-white shadow-card; }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .field { @apply min-h-11 w-full rounded-xl border border-ink/15 bg-white px-3 text-base outline-none transition focus:border-wine focus:ring-2 focus:ring-wine/20; }
+  .sheet-back { @apply fixed inset-0 z-[320] flex items-end justify-center bg-ink/50 md:items-center md:p-4; }
+  .sheet { @apply max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 md:rounded-3xl; }
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition active:scale-95; }
   .btn-wine { @apply btn bg-wine text-white hover:bg-wine-dark; }
   .btn-line { @apply btn border border-ink/15 bg-white text-ink hover:border-wine hover:text-wine; }
@@ -167,3 +172,38 @@
   max-width: 100%;
 }
 
+
+.rich ul { list-style: disc; padding-left: 1.25rem; }
+.rich ol { list-style: decimal; padding-left: 1.25rem; }
+.rich a { text-decoration: underline; }
+.rich img { max-width: 100%; height: auto; }
+
+/* Admin forms and tables that share one look without each page styling it. */
+.admin input:not([type="checkbox"]):not([type="radio"]):not([type="search"]),
+.admin select,
+.admin textarea { @apply min-h-11 rounded-xl border border-ink/15 bg-white px-3 text-base; }
+.admin input[type="file"] { @apply py-2 text-sm; }
+.admin h1, .admin h2, .admin h3 { @apply font-display; }
+.admin table { @apply w-full overflow-hidden rounded-2xl bg-white shadow-card; }
+.admin thead tr { @apply bg-mist; }
+.admin th, .admin td { @apply px-3 py-3; }
+.admin button { @apply min-h-11; }
+
+.mark-loading .mark-wreath { animation: mark-turn 2.4s linear infinite; }
+.mark-loading .mark-bird, .mark-still .mark-bird { animation: mark-hover 1.8s ease-in-out infinite; }
+.mark-arrive .mark-wreath { animation: mark-close .7s cubic-bezier(.2,.8,.2,1) both; }
+.mark-arrive .mark-bird { animation: mark-fly .8s .25s cubic-bezier(.2,.9,.3,1.2) both, mark-hover 1.8s 1.05s ease-in-out infinite; }
+@keyframes mark-turn { to { transform: rotate(360deg); } }
+@keyframes mark-hover { 50% { transform: translateY(-4%) rotate(-3deg); } }
+@keyframes mark-close { from { transform: rotate(-140deg) scale(.7); opacity: 0; } }
+@keyframes mark-fly { from { transform: translate(-45%, 30%) rotate(18deg) scale(.6); opacity: 0; } }
+
+.ticker-track { animation: ticker linear infinite; }
+.ticker:hover .ticker-track, .ticker-paused .ticker-track { animation-play-state: paused; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  /* no movement asked for: show the whole notice once, wrapped */
+  .ticker-track { width: auto; white-space: normal; }
+  .ticker-track > span:last-child, .ticker-copy { display: none; }
+  .ticker-track > span { flex-shrink: 1; }
+}

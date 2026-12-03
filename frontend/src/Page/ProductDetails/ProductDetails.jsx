@@ -1,1036 +1,209 @@
-import React, { useEffect, useState, useRef } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import useAxiosPublic from "../../Hooks/useAxiosPublic";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import DOMPurify from "dompurify";
 import { IoShareSocialOutline } from "react-icons/io5";
-import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
-import { BsCart3 } from "react-icons/bs";
+import { MdLocalShipping, MdPayments, MdOutlineChat, MdOutlineShoppingBag } from "react-icons/md";
+import toast from "react-hot-toast";
 import useAuth from "../../Hooks/useAuth";
-import useDatabaseUser from "../../Hooks/useDatabaseUser";
-import Swal from "sweetalert2";
+import useAxiosPublic from "../../Hooks/useAxiosPublic";
+import useCart from "../../Hooks/useCart";
+import useMainCategories from "../../Hooks/useMainCategories";
 import Wish from "../../Components/Icons/Wish";
 import SingleOrder from "../../Components/PopUp/SingleOrder";
-import { FaStar } from "react-icons/fa";
-import Slider from "react-slick";
-import VariantSelector from "../../Components/Product/VariantSelector";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
+import { addedToCart, failed } from "../../Components/notify";
+import { Spinner, Stepper, Empty, finalPrice, money } from "../../Components/ui";
+import Reviews from "./Reviews";
 
-const ProductDetails = () => {
-  const { user } = useAuth();
+const isVideo = (url) => /\.(mp4|webm|ogg|mov)$/i.test(url || "");
+const Media = ({ src, className, alt = "", ...rest }) =>
+  isVideo(src) ? <video src={src} className={className} muted loop autoPlay playsInline {...rest} /> : <img src={src} alt={alt} className={className} {...rest} />;
+
+export default function ProductDetails() {
   const axiosPublic = useAxiosPublic();
-  const [databaseUser, refetch] = useDatabaseUser();
-  const { name: productName } = useParams();
-  const location = useLocation()?.pathname;
+  const { name } = useParams();
+  const { user } = useAuth();
+  const [, refetchCart] = useCart();
+  const [mainCategories] = useMainCategories();
   const navigate = useNavigate();
-  const sliderRef = useRef(null);
+  const { pathname } = useLocation();
 
-  // Product data
-  const [productData, setProductData] = useState(null);
+  const [product, setProduct] = useState(undefined);
   const [variants, setVariants] = useState([]);
-  const [currentVariant, setCurrentVariant] = useState(null);
-  const [hasVariants, setHasVariants] = useState(false);
+  const [current, setCurrent] = useState(null);
+  const [photo, setPhoto] = useState(0);
+  const [picked, setPicked] = useState({}); // variant id -> quantity
+  const [filter, setFilter] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  // UI state
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [orderQuantity, setOrderQuantity] = useState(1);
-  const [details, setDetails] = useState(null);
-
-  // Multi-variant cart state
-  const [variantQuantities, setVariantQuantities] = useState({});
-  const [combinedImages, setCombinedImages] = useState([]);
-  const [imageVariantMap, setImageVariantMap] = useState({});
-
-  // Reviews
-  const [rating, setRating] = useState(0);
-  const [hover, setHover] = useState(null);
-  const [reviewText, setReviewText] = useState("");
-  const [reviews, setReviews] = useState([]);
-  const [reviewImage, setReviewImage] = useState(null);
-  const [averageRating, setAverageRating] = useState(0);
-
-  // OLD variant system support (for backward compatibility)
-  const [selectedColor, setSelectedColor] = useState("");
-  const [orderedQuantities, setOrderedQuantities] = useState({});
-  const [selectedItemsForCart, setSelectedItemsForCart] = useState({});
-
-  // Fetch initial product
   useEffect(() => {
-    axiosPublic.get(`/products/${productName}`).then((data) => {
-      setProductData(data?.data);
-    });
-  }, [axiosPublic, productName]);
-
-  // Fetch variants if product has productGroupId
-  useEffect(() => {
-    if (productData && productData.productGroupId) {
-      axiosPublic
-        .get(`/products/${productData._id}/with-variants`)
-        .then((response) => {
-          if (response?.data?.success) {
-            setVariants(response.data.variants || []);
-            setHasVariants(response.data.hasVariants);
-
-            const mainVariant = response.data.variants.find((v) => v.isMainProduct);
-            setCurrentVariant(mainVariant || response.data.variants[0]);
-          }
-        })
-        .catch((error) => {
-          console.error("Error fetching variants:", error);
-          setCurrentVariant(productData);
-        });
-    } else {
-      // No product group - use product data
-      setCurrentVariant(productData);
-      setHasVariants(false);
-    }
-  }, [productData, axiosPublic]);
-
-  // Create combined image gallery from all variants
-  useEffect(() => {
-    if (hasVariants && variants.length > 0) {
-      const allImages = [];
-      const imageMap = {};
-
-      variants.forEach((variant) => {
-        const startIndex = allImages.length;
-        variant.images?.forEach((img) => {
-          allImages.push(img);
-          imageMap[allImages.length - 1] = variant._id;
-        });
-      });
-
-      setCombinedImages(allImages);
-
-      // Create a map of ImageURL -> VariantID
-      // This is safer than index-based mapping because displayImages creates a unique Set of images
-      // and potentially prepends groupImages, shifting indices.
-      const urlToVariantMap = {};
-      variants.forEach((variant) => {
-        variant.images?.forEach((img) => {
-          if (img) {
-            // specific, we map this image URL to this variant ID
-            // If multiple variants share an image, the last one overwrites. 
-            // Usually acceptable, or we could handle duplicates.
-            urlToVariantMap[img] = variant._id;
-          }
-        });
-      });
-      setImageVariantMap(urlToVariantMap);
-    } else if (currentVariant) {
-      // Single product or no variants
-      setCombinedImages(currentVariant.images || []);
-    }
-  }, [variants, hasVariants, currentVariant]);
-
-  // Set default quantity to 1 for single-variant products
-  useEffect(() => {
-    if (hasVariants && variants.length === 1 && currentVariant) {
-      setVariantQuantities({ [currentVariant._id]: 1 });
-    }
-  }, [hasVariants, variants.length, currentVariant]);
-
-
-  // OLD variant system support
-  useEffect(() => {
-    if (productData && productData.variants) {
-      const variantKeys = Object.keys(productData.variants);
-      if (variantKeys.length > 0 && !variantKeys.includes(selectedColor)) {
-        setSelectedColor(variantKeys[0]);
-        setSelectedImageIndex(productData.images.length);
-        sliderRef.current?.slickGoTo(productData.images.length);
+    let live = true;
+    setProduct(undefined);
+    setPicked({});
+    setPhoto(0);
+    setFilter("");
+    (async () => {
+      const { data } = await axiosPublic.get(`/products/${encodeURIComponent(name)}`);
+      let list = data ? [data] : [];
+      if (data?.productGroupId) {
+        const res = await axiosPublic.get(`/products/${data._id}/with-variants`);
+        if (res.data?.variants?.length) list = res.data.variants;
       }
-    }
-  }, [productData, selectedColor]);
+      if (!live) return;
+      setVariants(list);
+      setCurrent(list.find((v) => v._id === data?._id) || list[0] || null);
+      setProduct(data || null);
+    })().catch(() => live && setProduct(null));
+    return () => { live = false; };
+  }, [name, axiosPublic]);
 
-  // Fetch reviews
-  useEffect(() => {
-    if (productData) {
-      axiosPublic.get(`/reviews/${productData._id}`).then((data) => {
-        const reviewsData = data?.data || [];
-        setReviews(reviewsData);
-        calculateAverageRating(reviewsData);
-      });
-    }
-  }, [productData, axiosPublic]);
+  if (product === undefined) return <Spinner />;
+  if (!product || !current) return <div className="wrap py-10"><Empty icon={<MdOutlineShoppingBag />} title="We could not find this product" /></div>;
 
-  // Sanitize details HTML
-  useEffect(() => {
-    const sanitizedHTML = DOMPurify.sanitize(currentVariant?.details || productData?.details || "");
-    const content = <div dangerouslySetInnerHTML={{ __html: sanitizedHTML }} />;
-    setDetails(content);
-  }, [currentVariant, productData]);
+  const many = variants.length > 1;
+  const photos = [...new Set([...(current.images || []), ...(product.groupImages || [])])];
+  const stock = Number(current.quantity) || 0;
+  const qty = picked[current._id] || 0;
+  const setQty = (n) => setPicked((p) => ({ ...p, [current._id]: Math.max(0, Math.min(stock, n)) }));
+  const choose = (v) => { setCurrent(v); setPhoto(0); };
 
-  const calculateAverageRating = (reviews) => {
-    if (reviews.length === 0) {
-      setAverageRating(0);
-      return;
-    }
-    const totalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
-    setAverageRating(totalRating / reviews.length);
-  };
+  // What "Add to cart" and "Buy now" act on: everything with a quantity, else one of what is on screen.
+  const chosen = variants.filter((v) => picked[v._id] > 0);
+  const lines = (chosen.length ? chosen : stock > 0 ? [current] : []).map((v) => ({
+    productId: v._id, name: v.name, price: v.price, discount: v.discount, image: v.images?.[0],
+    quantity: picked[v._id] || 1, code: "CODE1",
+  }));
+  const count = lines.reduce((s, l) => s + l.quantity, 0);
+  const total = lines.reduce((s, l) => s + finalPrice(l) * l.quantity, 0);
 
-  const handleNextImage = () => {
-    const images = currentVariant?.images || productData?.images || [];
-    setSelectedImageIndex((prevIndex) => (prevIndex + 1) % images.length);
-  };
-
-  const handlePrevImage = () => {
-    const images = currentVariant?.images || productData?.images || [];
-    setSelectedImageIndex((prevIndex) => (prevIndex - 1 + images.length) % images.length);
-  };
-
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator
-        .share({
-          title: currentVariant?.name || productData?.name,
-          text: `Check out this product: ${currentVariant?.name || productData?.name}`,
-          url: window.location.href,
-        })
-        .then(() => console.log("Share successful"))
-        .catch((error) => console.error("Error sharing:", error));
-    } else {
-      alert("Web Share API is not supported in this browser.");
-    }
-  };
-
-  const handleCart = async () => {
-    if (!user) {
-      navigate("/login", { state: { from: location } });
-      return;
-    }
-
-    if (orderQuantity === 0) {
-      Swal.fire({
-        icon: "error",
-        title: "Please select a quantity",
-      });
-      return;
-    }
-
-    const cartItem = {
-      email: databaseUser?.email,
-      productId: currentVariant?._id || productData?._id,
-      quantity: orderQuantity,
-      variant: currentVariant?.name || productData?.name,
-      code: "CODE" + (selectedImageIndex + 1),
-    };
-
+  const addToCart = async () => {
+    if (!user) return navigate("/login", { state: { from: pathname } });
+    setBusy(true);
     try {
-      const response = await axiosPublic.post(`/cart`, cartItem);
-
-      if (response?.data?.insertedId || response?.data?.status) {
-        Swal.fire({
-          icon: "success",
-          title: "Product added to cart successfully",
-        });
-        refetch();
-        setOrderQuantity(0);
-      } else {
-        Swal.fire({
-          icon: "error",
-          title: "Failed to add to cart",
-        });
-      }
+      for (const l of lines) await axiosPublic.post(`/cart`, { email: user.email, productId: l.productId, quantity: l.quantity, code: l.code });
+      addedToCart(count > 1 ? `${count} items added` : "Added to your cart");
+      setPicked({});
     } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Error adding product to cart",
-      });
+      failed(err, "Could not add to cart.");
+    } finally {
+      refetchCart();
+      setBusy(false);
     }
   };
 
-  // Handle variant quantity changes
-  const handleVariantQuantityChange = (variantId, quantity) => {
-    setVariantQuantities(prev => ({
-      ...prev,
-      [variantId]: quantity
-    }));
-  };
-
-  // Handle thumbnail click - select variant based on image
-  const handleThumbnailClick = (imageIndex) => {
-    setSelectedImageIndex(imageIndex);
-
-    // Find and select the variant that owns this image
-    const imageUrl = displayImages[imageIndex];
-    const variantId = imageVariantMap[imageUrl];
-
-    if (variantId) {
-      const variant = variants.find(v => v._id === variantId);
-      if (variant) {
-        setCurrentVariant(variant);
-      }
-    }
-  };
-
-  // Handle multi-variant cart
-  const handleMultiVariantCart = async () => {
-    if (!user) {
-      navigate("/login", { state: { from: location } });
-      return;
-    }
-
-    // Get all variants with quantity > 0
-    const selectedVariants = Object.entries(variantQuantities)
-      .filter(([_, qty]) => qty > 0)
-      .map(([variantId, qty]) => ({
-        variantId,
-        quantity: qty,
-        variant: variants.find(v => v._id === variantId)
-      }));
-
-    if (selectedVariants.length === 0) {
-      Swal.fire({
-        icon: "error",
-        title: "Please select at least one variant",
-      });
-      return;
-    }
-
-    // Add all to cart
-    const cartItems = selectedVariants.map(({ variantId, quantity }) => ({
-      email: databaseUser?.email,
-      productId: variantId,
-      quantity: quantity,
-      variant: variants.find(v => v._id === variantId)?.name,
-      code: "CODE" + (selectedImageIndex + 1),
-    }));
-
+  const share = async () => {
     try {
-      const responses = await Promise.all(
-        cartItems.map((item) => axiosPublic.post(`/cart`, item))
-      );
-
-      const successCount = responses.filter(
-        (r) => r?.data?.insertedId || r?.data?.status
-      ).length;
-
-      if (successCount > 0) {
-        Swal.fire({
-          icon: "success",
-          title: `Added ${successCount} variant(s) to cart`,
-        });
-        refetch();
-        setVariantQuantities({});
-      }
-    } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Error adding to cart",
-      });
-    }
+      if (navigator.share) await navigator.share({ title: current.name, url: window.location.href });
+      else { await navigator.clipboard.writeText(window.location.href); toast.success("Link copied"); }
+    } catch { /* share sheet closed */ }
   };
 
-  const handleImageChange = (event) => {
-    const files = Array.from(event.target.files);
-    setReviewImage(files[0]);
-  };
-
-  const uploadImage = async (file) => {
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      const response = await axiosPublic.post(
-        "/upload",
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
-      return response.data.url;
-    } catch (error) {
-      throw new Error("File upload failed");
-    }
-  };
-
-  const handleReviewSubmit = async () => {
-    if (!user) {
-      navigate("/login", { state: { from: location } });
-      return;
-    }
-
-    let imageURL = null;
-    if (reviewImage) {
-      try {
-        imageURL = await uploadImage(reviewImage);
-      } catch (error) {
-        console.error("Error uploading image:", error);
-        Swal.fire({
-          icon: "error",
-          title: "Error uploading image",
-        });
-        return;
-      }
-    }
-
-    const reviewData = {
-      rating,
-      comment: reviewText,
-      image: imageURL,
-    };
-
-    try {
-      const response = await axiosPublic.post(`/reviews/${productData?._id}`, reviewData);
-      if (response?.data?.insertedId) {
-        Swal.fire({
-          icon: "success",
-          title: "Review submitted successfully",
-        });
-        const updatedReviews = [...reviews, reviewData];
-        setReviews(updatedReviews);
-        setRating(0);
-        setReviewText("");
-        setReviewImage(null);
-        calculateAverageRating(updatedReviews);
-      } else {
-        Swal.fire({
-          icon: "error",
-          title: "Failed to submit review",
-        });
-      }
-    } catch (err) {
-      console.error("Error submitting review:", err);
-      Swal.fire({
-        icon: "error",
-        title: "Error submitting review",
-      });
-    }
-  };
-
-  const isVideo = (url) => {
-    if (typeof url !== "string") return false;
-    return (
-      url.endsWith(".mp4") ||
-      url.endsWith(".webm") ||
-      url.endsWith(".ogg") ||
-      url.endsWith(".mov") ||
-      url.endsWith(".avi") ||
-      url.endsWith(".mkv")
-    );
-  };
-
-  // OLD variant system handlers
-  const handleQuantityChange = (variant, amount) => {
-    setOrderedQuantities((prev) => {
-      const newQuantity = (prev[variant] || 0) + amount;
-      if (newQuantity < 0) return prev;
-      return { ...prev, [variant]: newQuantity };
-    });
-
-    setSelectedItemsForCart((prev) => {
-      const newQuantity = (prev[variant] || 0) + amount;
-      if (newQuantity < 0) return prev;
-      return { ...prev, [variant]: newQuantity };
-    });
-  };
-
-  const handleOldCart = async () => {
-    if (!user) {
-      navigate("/login", { state: { from: location } });
-      return;
-    }
-
-    const cartItems = Object.entries(selectedItemsForCart)
-      .filter(([_, quantity]) => quantity > 0)
-      .map(([variant, quantity]) => ({
-        email: databaseUser?.email,
-        productId: productData?._id,
-        quantity: quantity,
-        variant: variant,
-        code: "CODE" + (selectedImageIndex + 1),
-      }));
-
-    try {
-      const responses = await Promise.all(cartItems.map((item) => axiosPublic.post(`/cart`, item)));
-
-      const successfulAdditions = responses.filter(
-        (response) => response?.data?.insertedId || response?.data?.status
-      );
-
-      if (successfulAdditions.length > 0) {
-        Swal.fire({
-          icon: "success",
-          title: "Products added to cart successfully",
-        });
-        refetch();
-      } else {
-        Swal.fire({
-          icon: "error",
-          title: "Add a product first to cart",
-        });
-      }
-    } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Error adding products to cart",
-      });
-    }
-  };
-
-  if (!productData) {
-    return (
-      <div className="max-w-[95%] 2xl:max-w-7xl mx-auto pt-6 pb-10">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-wine border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading product...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Determine what to display (NEW variant system or OLD or single product)
-  const displayData = currentVariant || productData;
-
-  // Image display priority: combine group images and all variant images
-  const displayImages = (() => {
-    let images = [];
-
-    // Add group images
-    if (productData?.groupImages && productData.groupImages.length > 0) {
-      images = [...productData.groupImages];
-    }
-
-    // Add combined variant images
-    if (hasVariants && combinedImages.length > 0) {
-      images = [...images, ...combinedImages];
-    } else if (displayData?.images) {
-      // Fallback to current display data images if no combined images
-      images = [...images, ...displayData.images];
-    }
-
-    // Return unique images
-    return [...new Set(images)];
-  })();
-
-  const displayPrice = displayData?.price || 0;
-  const displayCost = displayData?.cost || 0;
-  const displayDiscount = displayData?.discount || 0;
-  const displayQuantity = displayData?.quantity || 0;
-  const finalPrice = parseInt(displayPrice) - (parseInt(displayPrice) / 100) * displayDiscount;
-
-  // OLD variant system data
-  const selectedVariant = productData.variants?.[selectedColor];
-  const selectedVariantImage = selectedVariant?.image;
-  const availableQuantity = selectedVariant ? selectedVariant.quantity : displayQuantity;
-  const isOrderQuantityZero = orderedQuantities[selectedColor] === 0;
-
-  const settings = {
-    dots: displayImages.length > 1,
-    infinite: displayImages.length > 1,
-    speed: 500,
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    arrows: false,
-  };
+  const category = mainCategories?.find((c) => c.name === current.mainCategory);
+  const details = DOMPurify.sanitize(current.details || product.details || "");
+  const shown = variants.filter((v) => v.name?.toLowerCase().includes(filter.toLowerCase()));
 
   return (
-    <div className="max-w-[95%] 2xl:max-w-7xl mx-auto pt-6 pb-10">
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* Left - Product Images */}
-        <div className="flex-1 w-full mx-auto">
-          <div className="relative rounded-lg overflow-hidden bg-white mb-4 lg:w-10/12 mx-auto">
-            <div className="hidden lg:block">
-              {isVideo(displayImages[selectedImageIndex]) ? (
-                <video
-                  src={displayImages[selectedImageIndex]}
-                  autoPlay
-                  loop
-                  muted
-                  controls
-                  className="w-full object-contain"
-                >
-                  Your browser does not support the video tag.
-                </video>
-              ) : (
-                <img
-                  src={displayImages[selectedImageIndex]}
-                  alt="Selected Product"
-                  className="w-full object-contain"
-                />
-              )}
-              <button
-                onClick={handlePrevImage}
-                className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-transparent text-gray-400 rounded-full text-3xl hover:bg-gray-200"
-              >
-                <IoIosArrowBack />
-              </button>
-              <button
-                onClick={handleNextImage}
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-transparent text-gray-400 rounded-full text-3xl hover:bg-gray-200"
-              >
-                <IoIosArrowForward />
-              </button>
-            </div>
-            <div className="lg:hidden">
-              <Slider {...settings} ref={sliderRef}>
-                {[...new Set(displayImages)]?.map((media, idx) =>
-                  isVideo(media) ? (
-                    <video
-                      key={idx}
-                      src={media}
-                      className="w-full object-contain"
-                      autoPlay
-                      loop
-                      muted
-                      controls
-                    />
-                  ) : (
-                    <img
-                      key={idx}
-                      src={media}
-                      alt={`Slide ${idx}`}
-                      className="w-full object-contain"
-                    />
-                  )
-                )}
-              </Slider>
-            </div>
+    <main className="wrap space-y-10 py-4 pb-28 lg:pb-12">
+      <Helmet><title>{`${current.name} | All About Craft BD`}</title></Helmet>
+      <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-sm text-ink/60">
+        <Link to="/products" className="hover:text-wine">All products</Link>
+        {category && <><span>/</span><Link to={`/products?maincategory=${category._id}`} className="hover:text-wine">{category.name}</Link></>}
+      </nav>
+
+      <div className="!mt-3 grid items-start gap-6 lg:grid-cols-2 lg:gap-10">
+        <section className="min-w-0 lg:sticky lg:top-36" aria-label="Photos">
+          <div className="card aspect-square overflow-hidden">
+            <Media src={photos[photo]} alt={current.name} className="h-full w-full object-contain" />
           </div>
-
-          {/* Thumbnails */}
-          <div className="no-bar flex items-center space-x-2 overflow-x-auto pb-1">
-            {displayImages?.map((media, idx) =>
-              isVideo(media) ? (
-                <video
-                  key={idx}
-                  src={media}
-                  className={`h-14 w-14 shrink-0 object-cover rounded-lg cursor-pointer border-2 ${selectedImageIndex === idx ? "border-wine" : "border-gray-300"
-                    }`}
-                  onClick={() => {
-                    handleThumbnailClick(idx);
-                    sliderRef.current?.slickGoTo(idx);
-                  }}
-                  muted
-                />
-              ) : (
-                <img
-                  key={idx}
-                  src={media}
-                  alt={`Thumbnail ${idx}`}
-                  className={`h-14 w-14 shrink-0 object-cover rounded-lg cursor-pointer border-2 ${selectedImageIndex === idx ? "border-wine" : "border-gray-300"
-                    }`}
-                  onClick={() => {
-                    handleThumbnailClick(idx);
-                    sliderRef.current?.slickGoTo(idx);
-                  }}
-                />
-              )
-            )}
-          </div>
-        </div>
-
-        {/* Right - Product Details */}
-        <div className="flex-1">
-          <h1 className="text-2xl md:text-3xl font-bold mb-4">{displayData?.name}</h1>
-
-          <div className="flex items-center gap-2">
-            <span className="text-2xl md:text-3xl text-red-600 font-bold">
-              <span className="text-sm md:text-lg mr-0.5">৳</span>
-              {finalPrice}
-            </span>
-            {displayDiscount > 0 && (
-              <>
-                <span className="text-sm md:text-lg line-through text-gray-500">
-                  ৳ {displayPrice}
-                </span>
-                <span className="text-sm md:text-lg text-green-600">-{displayDiscount}%</span>
-              </>
-            )}
-          </div>
-
-          {/* Available Quantity */}
-          <div className="mt-2">
-            <span className="font-medium text-lg">Available Quantity: </span>
-            <span className="text-lg">{displayQuantity}</span>
-          </div>
-
-          {/* NEW Product Group Variant Selector */}
-          {hasVariants && variants.length > 1 && (
-            <VariantSelector
-              variants={variants}
-              selectedVariant={currentVariant}
-              onSelectVariant={(variant) => {
-                setCurrentVariant(variant);
-                if (variant?.images?.[0]) {
-                  const idx = displayImages.indexOf(variant.images[0]);
-                  if (idx >= 0) {
-                    setSelectedImageIndex(idx);
-                    sliderRef.current?.slickGoTo(idx);
-                  }
-                  else {
-                    setSelectedImageIndex(0);
-                    sliderRef.current?.slickGoTo(0);
-                  }
-                } else {
-                  setSelectedImageIndex(0);
-                  sliderRef.current?.slickGoTo(0);
-                }
-                setOrderQuantity(1);
-              }}
-              variantQuantities={variantQuantities}
-              onQuantityChange={handleVariantQuantityChange}
-            />
-          )}
-
-          {/* Quantity Selector for Single-Variant Product Groups */}
-          {hasVariants && variants.length === 1 && (
-            <div className="mt-4">
-              <div className="flex items-center space-x-2">
-                <span className="font-medium text-lg">Order Quantity: </span>
-                <div className="flex items-center bg-gray-100 rounded-lg overflow-hidden border border-gray-300">
-                  <button
-                    onClick={() => {
-                      const currentQty = variantQuantities[currentVariant._id] || 0;
-                      handleVariantQuantityChange(currentVariant._id, Math.max(0, currentQty - 1));
-                    }}
-                    disabled={(variantQuantities[currentVariant._id] || 0) <= 0}
-                    className="w-10 h-10 flex items-center justify-center text-gray-700 hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed transition font-bold text-xl"
-                  >
-                    −
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    max={currentVariant.quantity}
-                    value={variantQuantities[currentVariant._id] || 0}
-                    onChange={(e) => {
-                      const numValue = parseInt(e.target.value) || 0;
-                      const newQty = Math.max(0, Math.min(currentVariant.quantity, numValue));
-                      handleVariantQuantityChange(currentVariant._id, newQty);
-                    }}
-                    className="w-16 h-10 text-center font-semibold text-base text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-2 focus:ring-wine"
-                  />
-                  <button
-                    onClick={() => {
-                      const currentQty = variantQuantities[currentVariant._id] || 0;
-                      handleVariantQuantityChange(currentVariant._id, Math.min(currentVariant.quantity, currentQty + 1));
-                    }}
-                    disabled={(variantQuantities[currentVariant._id] || 0) >= currentVariant.quantity}
-                    className="w-10 h-10 flex items-center justify-center text-gray-700 hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed transition font-bold text-xl"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* OLD Variant System (for backward compatibility) */}
-          {productData?.variants && !hasVariants && (
-            <div className="mt-4">
-              <h3 className="text-lg font-semibold">Product Variant: {selectedColor}</h3>
-              <div className="flex space-x-2 mt-2">
-                {Object.entries(productData.variants).map(([color, { image }], index) => (
-                  <img
-                    key={index}
-                    src={image}
-                    alt={color}
-                    className={`w-12 h-12 rounded-lg cursor-pointer border-2 ${selectedColor === color ? "border-orange-500" : "border-gray-200"
-                      }`}
-                    onClick={() => {
-                      setSelectedColor(color);
-                      setSelectedImageIndex(productData.images.length + index);
-                      sliderRef.current?.slickGoTo(productData.images.length + index);
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Quantity Selector - NEW system (only for single products without variants) */}
-          {!productData?.variants && !hasVariants && (
-            <div className="mt-4">
-              <div className="flex items-center space-x-2">
-                <span className="font-medium text-lg">Order Quantity: </span>
-                <div className="flex items-center bg-gray-100 rounded-lg overflow-hidden border border-gray-300">
-                  <button
-                    onClick={() => setOrderQuantity(Math.max(0, orderQuantity - 1))}
-                    disabled={orderQuantity <= 0}
-                    className="w-10 h-10 flex items-center justify-center text-gray-700 hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed transition font-bold text-xl"
-                  >
-                    −
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    max={displayQuantity}
-                    value={orderQuantity}
-                    onChange={(e) => {
-                      const numValue = parseInt(e.target.value) || 0;
-                      const newQty = Math.max(0, Math.min(displayQuantity, numValue));
-                      setOrderQuantity(newQty);
-                    }}
-                    className="w-16 h-10 text-center font-semibold text-base text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-2 focus:ring-wine"
-                  />
-                  <button
-                    onClick={() => setOrderQuantity(Math.min(displayQuantity, orderQuantity + 1))}
-                    disabled={orderQuantity >= displayQuantity}
-                    className="w-10 h-10 flex items-center justify-center text-gray-700 hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed transition font-bold text-xl"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Quantity Selector - OLD system */}
-          {productData?.variants && !hasVariants && (
-            <div className="mt-4">
-              <div className="flex items-center space-x-2">
-                <span className="font-medium text-lg">Order Quantity: </span>
-                <div className="flex items-center gap-2 mt-2">
-                  <button
-                    onClick={() => handleQuantityChange(selectedColor, -1)}
-                    className="px-4 py-2 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300 transition"
-                    disabled={orderedQuantities[selectedColor] <= 0}
-                  >
-                    -
-                  </button>
-                  <span className="text-lg">{orderedQuantities[selectedColor] || 0}</span>
-                  <button
-                    onClick={() => handleQuantityChange(selectedColor, 1)}
-                    className="px-4 py-2 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300 transition"
-                    disabled={orderedQuantities[selectedColor] >= availableQuantity}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {displayQuantity < 1 ? (
-            <p className="text-xl font-semibold text-orange-500 mt-4">Stock Out</p>
-          ) : hasVariants ? (
-            <div className="mt-6 flex flex-col md:flex-row gap-4">
-              {(() => {
-                const items = Object.entries(variantQuantities)
-                  .filter(([_, qty]) => qty > 0)
-                  .map(([variantId, qty]) => {
-                    const variant = variants.find(v => v._id === variantId);
-                    return {
-                      productId: variantId,
-                      quantity: qty,
-                      variantName: variant?.name || displayData?.name,
-                      price: variant?.price || displayData?.price,
-                      discount: variant?.discount || displayData?.discount,
-                      image: variant?.images?.[0] || displayData?.images?.[0],
-                      code: "CODE" + (selectedImageIndex + 1)
-                    };
-                  });
-
-                const totalQuantity = items.reduce((acc, item) => acc + item.quantity, 0);
-
-                return (
-                  <>
-                    <SingleOrder
-                      productName={displayData?.name}
-                      adiInfo={{
-                        order: totalQuantity,
-                        selectedImageIndex,
-                        items: items
-                      }}
-                    />
-                    <button
-                      onClick={handleMultiVariantCart}
-                      className="px-6 py-3 bg-green-600 text-white rounded-lg transition flex items-center gap-2 justify-center"
-                    >
-                      <BsCart3 className="text-lg" />
-                      <span>Add to Cart</span>
-                      {totalQuantity > 0 && (
-                        <span className="bg-white text-green-600 text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
-                          {totalQuantity}
-                        </span>
-                      )}
-                    </button>
-                  </>
-                );
-              })()}
-            </div>
-          ) : (
-            <div className="mt-6 flex flex-col md:flex-row gap-4">
-              <SingleOrder
-                productName={displayData?.name}
-                adiInfo={{ order: orderQuantity, selectedImageIndex }}
-              />
-              <button
-                onClick={productData?.variants && !hasVariants ? handleOldCart : handleCart}
-                className={`px-6 py-3 bg-[#7dd67d] text-white rounded-lg transition ${(productData?.variants && !hasVariants ? isOrderQuantityZero : orderQuantity === 0)
-                  ? "opacity-50 cursor-not-allowed"
-                  : ""
-                  }`}
-                disabled={productData?.variants && !hasVariants ? isOrderQuantityZero : orderQuantity === 0}
-              >
-                Add to Cart
-              </button>
-            </div>
-          )}
-
-          {/* Selected Items for Cart - OLD system */}
-          {productData?.variants && !hasVariants && (
-            <div className="mt-8">
-              <h2 className="text-lg font-medium mb-4">Selected Items for Cart</h2>
-              {Object.entries(selectedItemsForCart).map(
-                ([variant, quantity], index) =>
-                  quantity > 0 && (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between border-b pb-2 mb-2"
-                    >
-                      <span className="text-lg">{variant}</span>
-                      <span className="text-lg">Quantity: {quantity}</span>
-                    </div>
-                  )
-              )}
-            </div>
-          )}
-
-          <div className="mt-6 text-2xl flex items-center space-x-5">
-            <Wish id={productData?._id} />
-            <IoShareSocialOutline onClick={handleShare} className="cursor-pointer" />
-          </div>
-
-          <div className="mt-6">
-            <h2 className="text-lg font-medium mb-2">Product Description</h2>
-            <p className="text-gray-700">{displayData?.description}</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-6">
-        <h2 className="text-lg font-medium mb-2">Product Details</h2>
-        {details}
-      </div>
-
-      {/* Reviews Section - Modern Design */}
-      <div className="mt-12 bg-gray-50 rounded-xl p-6">
-        <h2 className="text-2xl font-bold mb-6 text-gray-900">Customer Reviews</h2>
-
-        {/* Average Rating Card */}
-        <div className="bg-white rounded-lg p-6 shadow-sm mb-6">
-          <div className="flex items-center gap-4">
-            <div className="text-center">
-              <div className="text-4xl font-bold text-gray-900">{averageRating.toFixed(1)}</div>
-              <div className="flex items-center justify-center mt-2">
-                {[...Array(5)].map((_, i) => (
-                  <FaStar key={i} size={20} color={i < averageRating ? "#ffc107" : "#e4e5e9"} />
-                ))}
-              </div>
-              <p className="text-sm text-gray-500 mt-1">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</p>
-            </div>
-            <div className="flex-1 border-l pl-6">
-              <p className="text-gray-600">Based on customer feedback</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Reviews List */}
-        <div className="space-y-4 mb-8">
-          {reviews.length > 0 ? (
-            reviews.map((review, index) => (
-              <div key={index} className="bg-white rounded-lg p-5 shadow-sm hover:shadow-md transition">
-                <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0">
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-wine rounded-full flex items-center justify-center text-white font-bold text-lg">
-                      {review.userName?.[0] || 'U'}
-                    </div>
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="flex items-center">
-                        {[...Array(5)].map((_, i) => (
-                          <FaStar key={i} size={16} color={i < review.rating ? "#ffc107" : "#e4e5e9"} />
-                        ))}
-                      </div>
-                      <span className="text-sm text-gray-500">•</span>
-                      <span className="text-sm text-gray-500">{review.userName || 'Anonymous'}</span>
-                    </div>
-                    <p className="text-gray-700 leading-relaxed">{review.comment}</p>
-                    {review.image && (
-                      <img
-                        src={review.image}
-                        alt="Review"
-                        className="mt-3 w-40 h-40 object-cover rounded-lg border border-gray-200"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="bg-white rounded-lg p-8 text-center">
-              <div className="text-gray-400 mb-2">
-                <FaStar size={48} className="mx-auto" />
-              </div>
-              <p className="text-gray-600">No reviews yet. Be the first to review!</p>
-            </div>
-          )}
-        </div>
-
-        {/* Submit Review Form */}
-        <div className="bg-white rounded-lg p-6 shadow-sm">
-          <h3 className="text-xl font-semibold mb-4 text-gray-900">Write a Review</h3>
-
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Your Rating</label>
-            <div className="flex items-center gap-1">
-              {[...Array(5)].map((_, i) => (
-                <FaStar
-                  key={i}
-                  size={28}
-                  color={i < (hover || rating) ? "#ffc107" : "#e4e5e9"}
-                  onClick={() => setRating(i + 1)}
-                  onMouseEnter={() => setHover(i + 1)}
-                  onMouseLeave={() => setHover(null)}
-                  className="cursor-pointer transition hover:scale-110"
-                />
+          {photos.length > 1 && (
+            <div className="no-bar mt-3 flex gap-2 overflow-x-auto">
+              {photos.map((src, i) => (
+                <button type="button" key={src} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white ${i === photo ? "border-wine" : "border-transparent"}`}>
+                  <Media src={src} className="h-full w-full object-cover" />
+                </button>
               ))}
-              {rating > 0 && (
-                <span className="ml-2 text-sm text-gray-600">({rating} star{rating > 1 ? 's' : ''})</span>
-              )}
+            </div>
+          )}
+        </section>
+
+        <section className="min-w-0 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-2xl font-extrabold leading-tight md:text-4xl">{current.name}</h1>
+            <div className="flex shrink-0 gap-2">
+              <Wish id={current._id} />
+              <button type="button" onClick={share} aria-label="Share" className="grid h-11 w-11 place-items-center rounded-full bg-white text-xl shadow-card"><IoShareSocialOutline /></button>
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="font-display text-4xl font-extrabold text-wine">{money(finalPrice(current))}</p>
+            {current.discount > 0 && <><del className="text-lg text-ink/45">{money(current.price)}</del><span className="rounded-full bg-wine px-3 py-0.5 text-sm font-bold text-white">{current.discount}% off</span></>}
+            <span className={`rounded-full px-3 py-0.5 text-sm font-bold ${stock < 1 ? "bg-red-100 text-red-700" : stock < 5 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+              {stock < 1 ? "Sold out" : stock < 5 ? `Only ${stock} left` : "In stock"}
+            </span>
+          </div>
+          {current.description && <p className="text-ink/75">{current.description}</p>}
 
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Your Review</label>
-            <textarea
-              value={reviewText}
-              onChange={(e) => setReviewText(e.target.value)}
-              placeholder="Share your experience with this product..."
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wine focus:border-transparent resize-none"
-              rows="4"
-            />
+          {many && (
+            <div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold">Choose from {variants.length} options</h2>
+                {variants.length > 8 && <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find an option" aria-label="Find an option" className="field w-44 rounded-full" />}
+              </div>
+              <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto p-0.5 sm:grid-cols-4">
+                {shown.map((v) => (
+                  <button type="button" key={v._id} onClick={() => choose(v)} aria-pressed={v._id === current._id}
+                    className={`relative rounded-2xl border-2 bg-white p-1 text-left ${v._id === current._id ? "border-wine" : "border-transparent shadow-card"} ${v.quantity < 1 ? "opacity-45" : ""}`}>
+                    <img src={v.images?.[0]} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                    <span className="mt-1 block truncate text-sm font-semibold">{v.name}</span>
+                    <span className="block text-sm text-wine">{v.quantity < 1 ? "Sold out" : money(finalPrice(v))}</span>
+                    {picked[v._id] > 0 && <span className="absolute right-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-wine px-1 text-sm font-bold text-white">{picked[v._id]}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {stock > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-semibold">{many ? `Quantity of ${current.name}` : "Quantity"}</span>
+              <Stepper value={qty || (chosen.length ? 0 : 1)} min={chosen.length ? 0 : 1} max={stock} onChange={setQty} />
+            </div>
+          )}
+
+          {chosen.length > 0 && many && (
+            <ul className="card divide-y divide-ink/10 px-4">
+              {chosen.map((v) => (
+                <li key={v._id} className="flex items-center justify-between gap-3 py-2">
+                  <button type="button" onClick={() => choose(v)} className="flex-1 truncate text-left font-medium hover:text-wine">{v.name} × {picked[v._id]}</button>
+                  <button type="button" onClick={() => setPicked((p) => ({ ...p, [v._id]: 0 }))} className="min-h-11 text-sm text-ink/60 underline">Remove</button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="fixed inset-x-0 bottom-16 z-[190] flex gap-2 border-t border-ink/10 bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+            <button type="button" onClick={addToCart} disabled={busy || !lines.length} className="btn-wine flex-[2] text-base disabled:opacity-50">
+              <MdOutlineShoppingBag className="text-xl" />
+              {lines.length ? `Add to cart · ${money(total)}` : "Sold out"}
+            </button>
+            {lines.length > 0 && <SingleOrder items={lines} className="flex-1" />}
           </div>
 
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Add Photo (Optional)</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              className="w-full p-3 border border-gray-300 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-wine-tint file:text-wine hover:file:bg-wine-tint cursor-pointer"
-            />
-          </div>
-
-          <button
-            onClick={handleReviewSubmit}
-            className="w-full md:w-auto px-8 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition shadow-sm"
-          >
-            Submit Review
-          </button>
-        </div>
+          <ul className="card grid gap-3 p-4 text-sm sm:grid-cols-3">
+            <li className="flex gap-2"><MdLocalShipping className="shrink-0 text-xl text-wine" /> Delivery ৳80 in Dhaka, ৳150 outside</li>
+            <li className="flex gap-2"><MdPayments className="shrink-0 text-xl text-wine" /> Cash on delivery</li>
+            <li><a href="https://m.me/AllaboutcraftBD" target="_blank" rel="noreferrer" className="flex gap-2 hover:text-wine"><MdOutlineChat className="shrink-0 text-xl text-wine" /> Ask us on Messenger</a></li>
+          </ul>
+        </section>
       </div>
-    </div>
-  );
-};
 
-export default ProductDetails;
+      {details && (
+        <section>
+          <h2 className="section-title mb-3">Details</h2>
+          <div className="card rich overflow-x-auto p-5" dangerouslySetInnerHTML={{ __html: details }} />
+        </section>
+      )}
+      <Reviews productId={product._id} />
+    </main>
+  );
+}

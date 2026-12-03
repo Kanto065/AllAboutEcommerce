@@ -1,30 +1,56 @@
+import { useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { useLocation } from "react-router-dom";
+import BrandMark from "../../../Components/BrandMark";
+import { MdLocalShipping } from "react-icons/md";
+import toast from "react-hot-toast";
 import usePurchased from "../../../Hooks/usePurchased";
-import PurchasedItem from "./PurchasedItem";
+import useAxiosPublic from "../../../Hooks/useAxiosPublic";
+import OrderCard from "../../../Components/OrderCard";
+import { failed } from "../../../Components/notify";
+import { Empty, PageHead } from "../../../Components/ui";
 
 export default function Purchase() {
-    const [purchased, refetch] = usePurchased();
+  const [orders, refetch] = usePurchased();
+  const axiosPublic = useAxiosPublic();
+  const [busy, setBusy] = useState("");
+  const justOrdered = useLocation().state?.placed;
 
- 
-    return (
-        <div className="pt-5">
-            <div className="max-w-[90%] 2xl:max-w-7xl mx-auto z-40">
-                <h1 className="text-3xl font-bold mb-8 text-center">Your Purchases</h1>
-                <div className="space-y-4">
-                    {purchased?.map((order) => (
-                        <PurchasedItem key={order?._id} order={order} refetch={refetch} />
-                    ))}
-                </div>
+  const received = async (id) => {
+    setBusy(id);
+    try {
+      await axiosPublic.patch(`/updateorder/${id}`, { status: "delivered" });
+      await refetch();
+      toast.success("Thanks for confirming");
+    } catch (err) {
+      failed(err);
+    } finally {
+      setBusy("");
+    }
+  };
 
-                {purchased?.length === 0 && (
-                    <div className="flex items-center justify-center mt-10">
-                        <img
-                            className="h-64 w-64 rounded-full"
-                            src="https://i.ibb.co/W27KqWw/Bk-Qx-D7wtn-Z.gif"
-                            alt="No data found"
-                        />
-                    </div>
-                )}
-            </div>
+  return (
+    <>
+      <Helmet><title>All About Craft BD | My orders</title></Helmet>
+      <PageHead title="My orders" sub="Follow each order from our shop to your door." />
+      {justOrdered && (
+        <div role="status" className="card mb-4 flex flex-col items-center gap-2 p-6 text-center">
+          <BrandMark mode="arrive" className="h-32 w-32" />
+          <p className="font-display text-2xl font-bold">Your order is placed</p>
+          <p className="text-ink/60">We will call you to confirm it. You can follow it below.</p>
         </div>
-    );
+      )}
+      {orders.length === 0 ? (
+        <Empty icon={<MdLocalShipping />} title="No orders yet" text="Your orders and their progress will show here." />
+      ) : (
+        <div className="space-y-4">
+          {orders.map((o) => (
+            <OrderCard key={o._id} order={o}>
+              {o.status === "on the way" && <button type="button" className="btn-wine" disabled={busy === o._id} onClick={() => received(o._id)}>I received it</button>}
+            </OrderCard>
+          ))}
+        </div>
+      )}
+    </>
+  );
 }

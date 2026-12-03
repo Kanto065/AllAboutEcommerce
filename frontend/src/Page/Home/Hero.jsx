@@ -1,28 +1,14 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
 import useBanners from "../../Hooks/useAllBanners";
-import useAxiosPublic from "../../Hooks/useAxiosPublic";
 
 export default function Hero() {
-  const axiosPublic = useAxiosPublic();
   const [banners] = useBanners();
-  const [offer, setOffer] = useState("");
-
-  useEffect(() => {
-    axiosPublic.get(`/offertag`).then((res) => setOffer(res?.data?.[0]?.offer || ""));
-  }, [axiosPublic]);
-
   return (
     <section className="wrap pt-3 md:pt-5">
-      {offer && (
-        <p className="mb-3 rounded-2xl bg-coral-tint px-4 py-2 text-center text-sm font-medium text-wine md:text-base">
-          {offer}
-        </p>
-      )}
       <div className="aspect-[1.86/1] md:aspect-[2.3/1] overflow-hidden rounded-2xl bg-resin-tint shadow-card md:rounded-3xl">
         <Swiper
           slidesPerView={1}

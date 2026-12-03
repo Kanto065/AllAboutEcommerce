@@ -1,57 +1,90 @@
-import { useState } from "react";
-import Categories from "./Categories";
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
-import ShowProducts from "../../Components/Section/ShowProducts";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { IoSearch } from "react-icons/io5";
 import useAllProducts from "../../Hooks/useAllProducts";
+import useAxiosPublic from "../../Hooks/useAxiosPublic";
+import useMainCategories from "../../Hooks/useMainCategories";
+import useCategories from "../../Hooks/useCategories";
+import useSubCategories from "../../Hooks/useSubCategories";
+import Product from "../../Components/Cards/Product";
+import { Chip, Empty, finalPrice } from "../../Components/ui";
+import Categories from "./Categories";
+
+const SORTS = {
+  "": ["Recommended", null],
+  new: ["Newest", (a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))],
+  low: ["Price: low to high", (a, b) => finalPrice(a) - finalPrice(b)],
+  high: ["Price: high to low", (a, b) => finalPrice(b) - finalPrice(a)],
+};
 
 export default function Products() {
+  const axiosPublic = useAxiosPublic();
+  const [params, setParams] = useSearchParams();
   const [allProducts] = useAllProducts();
-  const [sortProducts, setSortProducts] = useState([]);
-  const [presentMainCategory, setPresentMainCategory] = useState("");
-  const [presentCategory, setPresentCategory] = useState("");
-  const [presentSubCategory, setPresentSubCategory] = useState("");
-  const [isPresentCategory, setIsPresentCategory] = useState("");
+  const [mainCategories] = useMainCategories();
+  const [categories] = useCategories();
+  const [subCategories] = useSubCategories();
+  const [found, setFound] = useState(null);
 
-  // Function to get the query parameters from the URL
-  function useQuery() {
-    return new URLSearchParams(useLocation().search);
-  }
+  const q = params.get("q") || "";
+  const sort = params.get("sort") || "";
+  const inStock = params.get("stock") === "1";
+  const main = mainCategories?.find((c) => c._id === params.get("maincategory"));
+  const cat = categories?.find((c) => c._id === params.get("category"));
+  const sub = subCategories?.find((c) => c._id === params.get("subcategory"));
+  const mainName = main?.name || cat?.mainCategory || sub?.mainCategory;
+  const catName = cat?.name || sub?.category;
 
-  // Retrieve the 'category' parameter from the query string
-  const query = useQuery();
-  const mainCategoryParam = query.get("maincategory");
-  const categoryParam = query.get("category");
-  const subCategoryParam = query.get("subcategory");
+  const set = (key, value) => {
+    const next = new URLSearchParams(params);
+    value ? next.set(key, value) : next.delete(key);
+    setParams(next, { replace: true });
+  };
 
   useEffect(() => {
-    setPresentMainCategory(mainCategoryParam); // Set the category from the URL
-    setPresentCategory(categoryParam); // Set the category from the URL
-    setPresentSubCategory(subCategoryParam); // Set the category from the URL
-  }, [mainCategoryParam, categoryParam, subCategoryParam]);
-  useEffect(() => {
-    if (presentCategory || presentMainCategory || presentSubCategory) {
-      let filterProducts = allProducts?.filter(
-        (product) =>
-          product?.category == isPresentCategory ||
-          product?.mainCategory == isPresentCategory ||
-          product?.subCategory == isPresentCategory
-      );
-      setSortProducts(filterProducts);
-    } else {
-      setSortProducts(allProducts);
-    }
-  }, [allProducts, presentCategory, presentMainCategory, presentSubCategory,isPresentCategory]);
+    if (!q.trim()) return setFound(null);
+    const t = setTimeout(() => axiosPublic.get(`/search/${encodeURIComponent(q.trim())}`).then((r) => setFound(r.data || [])), 300);
+    return () => clearTimeout(t);
+  }, [q, axiosPublic]);
+
+  let list = (found ?? allProducts).filter(
+    (p) =>
+      (!main || p.mainCategory === main.name) &&
+      (!cat || p.category === cat.name) &&
+      (!sub || p.subCategory === sub.name) &&
+      (!inStock || p.quantity > 0)
+  );
+  if (SORTS[sort]?.[1]) list = [...list].sort(SORTS[sort][1]);
+
+  const title = sub?.name || cat?.name || main?.name || "All products";
 
   return (
-    <main className="wrap min-h-screen py-6">
-      <Categories quaries={{ presentMainCategory, presentCategory, presentSubCategory, setIsPresentCategory }} />
-      <h1 className="section-title mb-5 mt-6">
-        {presentCategory || presentMainCategory || presentSubCategory ? isPresentCategory : "All products"}
-      </h1>
-      <ShowProducts products={sortProducts || []} />
-      {sortProducts?.length === 0 && (
-        <p className="py-16 text-center text-ink/60">No products in this category yet.</p>
+    <main className="wrap min-h-screen space-y-4 py-5">
+      <Helmet><title>{`All About Craft BD | ${title}`}</title></Helmet>
+      <div className="relative">
+        <IoSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-ink/45" />
+        <input type="search" value={q} onChange={(e) => set("q", e.target.value)} placeholder="Search resin, molds, flowers" aria-label="Search products" className="field h-14 rounded-full pl-12 shadow-card" />
+      </div>
+      <Categories mainName={mainName} catName={catName} active={{ main, cat, sub }} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="section-title">{q ? `Results for "${q}"` : title}</h1>
+          <p className="text-ink/60">{list.length} {list.length === 1 ? "product" : "products"}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Chip active={inStock} onClick={() => set("stock", inStock ? "" : "1")}>In stock</Chip>
+          <select value={sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort products" className="field w-auto rounded-full">
+            {Object.entries(SORTS).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </div>
+      </div>
+      {list.length ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+          {list.map((p) => <Product key={p._id} product={p} />)}
+        </div>
+      ) : (
+        <Empty icon={<IoSearch />} title="No products found" text="Try another word or category, or ask us on Messenger." />
       )}
     </main>
   );

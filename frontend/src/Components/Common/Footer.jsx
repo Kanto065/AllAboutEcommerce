@@ -14,6 +14,7 @@ export default function Footer() {
           <p className="font-semibold text-white">Contact us</p>
           <p>Khilgaon, Dhaka, Bangladesh</p>
           <p><a className="hover:text-white hover:underline" href="tel:+8801332043604">+880 1332-043604</a></p>
+          <p><a className="hover:text-white hover:underline" href="tel:+8801771503121">+880 1771-503121</a></p>
           <p><a className="hover:text-white hover:underline" href="mailto:allaboutcraftbd@gmail.com">allaboutcraftbd@gmail.com</a></p>
           <p><a className="inline-flex items-center gap-2 hover:text-white hover:underline" href="https://www.facebook.com/AllaboutcraftBD" target="_blank" rel="noreferrer"><FaFacebook /> Facebook</a></p>
         </div>

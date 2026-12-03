@@ -132,7 +132,7 @@ export default function Banners() {
     <div className="px-2">
        <Offers />
       <div>
-        <h1 className="text-3xl font-semibold text-center underline mb-10 mt-24">
+        <h1 className="text-3xl font-semibold text-center mb-5">
           All Banners
         </h1>
         <div className="my-3 lg:flex space-y-2 lg:space-y-0 lg:space-x-2 items-center">
@@ -177,7 +177,7 @@ export default function Banners() {
                 {edit ? (
                   <button
                     onClick={() => handleUpdate(banner?._id)}
-                    className="px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
+                    className="px-3 py-1 bg-wine text-white rounded-lg hover:bg-wine transition"
                   >
                     Confirm Update
                   </button>
