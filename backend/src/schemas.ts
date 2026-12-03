@@ -104,6 +104,15 @@ export const parcelResolve = z.object({
   none: z.literal(true).optional(),
 }).refine((v) => !v.consignmentId !== !v.none, "Enter the consignment id, or confirm that no parcel was made");
 
+export const parcelSimulate = z.object({ event: z.string().startsWith("order.").max(60) });
+
+// Pathao's webhook body. A field it sends oddly is dropped rather than failing the whole signal.
+const said = (max: number) => z.union([z.string(), z.number()]).transform(String).pipe(z.string().trim().min(1).max(max)).optional().catch(undefined);
+export const webhook = z.object({
+  event: said(60), consignment_id: said(40), merchant_order_id: said(60), reason: said(500), invoice_id: said(60),
+  collected_amount: z.coerce.number().min(0).optional().catch(undefined),
+});
+
 export const review = z.object({
   rating: numeric.pipe(z.number().int().min(1, "must be 1 to 5").max(5, "must be 1 to 5")),
   comment: z.string().max(5000).optional(), image: optionalText,

@@ -46,7 +46,7 @@ export default function Purchase() {
         <div className="space-y-4">
           {orders.map((o) => (
             <OrderCard key={o._id} order={o}>
-              {o.status === "on the way" && <button type="button" className="btn-wine" disabled={busy === o._id} onClick={() => received(o._id)}>I received it</button>}
+              {o.status === "on the way" && o.courier?.event !== "returned" && <button type="button" className="btn-wine" disabled={busy === o._id} onClick={() => received(o._id)}>I received it</button>}
             </OrderCard>
           ))}
         </div>

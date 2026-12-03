@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MdExpandMore } from "react-icons/md";
 import useAxiosPublic from "../Hooks/useAxiosPublic";
+import { Timeline } from "./Courier";
 import { Photo, STATUS_LABEL, STATUS_STEPS, StatusBadge, finalPrice, money } from "./ui";
 
 /** The lines of an order, and its total as the shop computes it. `items` is null while loading. */
@@ -74,7 +75,7 @@ export default function OrderCard({ order, children }) {
           </div>
         </header>
         <div className="flex items-center justify-between gap-3">
-          <StatusBadge status={order.status} />
+          <StatusBadge status={order.returnedAt ? "returned" : order.status} />
           <p className="font-display text-2xl font-bold tabular-nums">{total}</p>
         </div>
         <ol className="grid grid-cols-4 gap-1" aria-label="Order progress">
@@ -86,7 +87,10 @@ export default function OrderCard({ order, children }) {
           ))}
         </ol>
         {order.courier?.consignmentId && (
-          <p className="rounded-xl bg-mist p-3 text-sm">Pathao parcel <b className="select-text break-all">{order.courier.consignmentId}</b><span className="block text-ink/70">Courier status: {order.courier.status}</span></p>
+          <div className="space-y-2 rounded-xl bg-mist p-3 text-sm">
+            <p>Pathao parcel <b className="select-text break-all">{order.courier.consignmentId}</b>{!order.courier.event && <span className="block text-ink/70">Courier status: {order.courier.status}</span>}</p>
+            <Timeline courier={order.courier} shopper />
+          </div>
         )}
         {children}
       </div>

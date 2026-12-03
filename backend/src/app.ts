@@ -617,6 +617,8 @@ app.get("/orders/:email", requireSelf((req) => req.params.email), async (req, re
   );
 });
 
+const CLOSED = "This order was returned and its items are back in stock";
+
 // Orders only move forward, one step at a time.
 const NEXT: Record<OrderStatus, OrderStatus | null> = { pending: "confirmed", confirmed: "on the way", "on the way": "delivered", delivered: null };
 
@@ -625,9 +627,10 @@ app.patch("/updateorder/:id", requireUser, async (req, res) => {
   const admin = await isAdmin(req);
   res.send(await db.transaction(async (c) => {
     const order = await db.findById("orders", req.params.id, c, "FOR UPDATE");
-    const received = order?.email?.toLowerCase() === req.user!.email && order.status === "on the way" && status === "delivered";
+    const received = order?.email?.toLowerCase() === req.user!.email && order.status === "on the way" && status === "delivered" && order.courier?.event !== "returned";
     if (!admin && !received) throw httpError(403, "Not allowed");
     if (!order) throw httpError(404, "Order not found");
+    if (order.returnedAt) throw httpError(409, CLOSED);
     if (NEXT[order.status] !== status) throw httpError(409, `An order that is "${order.status}" cannot become "${status}"`);
     if (unresolved(order)) throw httpError(409, "Sort out the Pathao parcel of this order first");
     // an advance taken while confirming without the courier
@@ -648,6 +651,7 @@ app.post("/admin/orders/:id/back", requireAdmin, async (req, res) => {
   res.send(await db.transaction(async (c) => {
     const order = await db.findById("orders", req.params.id, c, "FOR UPDATE");
     if (!order) throw httpError(404, "Order not found");
+    if (order.returnedAt) throw httpError(409, CLOSED);
     if (order.status !== from) throw httpError(409, `This order is now "${order.status}". Reload and try again.`);
     const status = PREVIOUS[from];
     if (!status) throw httpError(409, "This order is already at the first step");

@@ -9,6 +9,7 @@ import { useOrderItems } from "../../../Components/OrderCard";
 import { enterBlurs } from "../../../Components/forms";
 import { failed } from "../../../Components/notify";
 import { money } from "../../../Components/ui";
+import { COURIER_EVENTS, Timeline, eventLabel, needsAttention, pretend } from "../../../Components/Courier";
 
 export function useCourier() {
   const axiosPublic = useAxiosPublic();
@@ -147,13 +148,15 @@ export function ParcelState({ order, total, refetch, onSend }) {
   const config = useCourier();
   const [id, setId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
   const c = order.courier;
   const run = async (request, done) => {
     setBusy(true);
+    setNote("");
     try {
-      await request();
+      const res = await request();
       await refetch();
-      toast.success(done);
+      toast.success(typeof done === "function" ? done(res.data) : done);
     } catch (err) {
       await refetch();
       failed(err);
@@ -165,6 +168,13 @@ export function ParcelState({ order, total, refetch, onSend }) {
   const none = async () => {
     if (await ask({ title: "No parcel in Pathao?", text: `Only continue if the Pathao panel shows no parcel with order id ${order.orderId}. Otherwise sending again makes a second parcel.`, ok: "No parcel was made", danger: true }))
       resolve({ none: true }, "You can send it again");
+  };
+
+  const refresh = () => run(() => axiosPublic.post(`/admin/orders/${order._id}/parcel/refresh`), (data) => { setNote(data.note || ""); return data.note ? "Checked with Pathao" : "Courier status updated"; });
+  const simulate = (event, label) => run(() => axiosPublic.post(`/admin/orders/${order._id}/parcel/simulate`, { event }), (data) => data.applied ? `Simulated: ${label}` : "Ignored: nothing newer than what is recorded");
+  const restock = async () => {
+    if (await ask({ title: "Put items back in stock?", text: `Only continue once the items of order #${order.orderId} are back in the shop. This works once, closes the order and never counts it as delivered.${pretend(c) ? "\n\nThis return is SIMULATED, but the stock change is real." : ""}`, ok: "Put back in stock" }))
+      run(() => axiosPublic.post(`/admin/orders/${order._id}/parcel/restock`), "Items are back in stock");
   };
 
   if (!c) {
@@ -187,14 +197,28 @@ export function ParcelState({ order, total, refetch, onSend }) {
   return (
     <section aria-label="Courier" className="space-y-2 rounded-2xl border border-ink/15 p-3">
       <div className="flex flex-wrap items-center gap-2"><h3 className="font-bold">Pathao parcel</h3><Sandbox show={c.sandbox} /></div>
+      {needsAttention(order) && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">Needs your attention: {eventLabel(c.event)}</p>}
+      {order.returnedAt && <p className="rounded-xl bg-mist p-3 text-sm font-semibold">Returned. The items are back in stock and this order does not count as delivered.</p>}
+      {c.event === "returned" && !order.returnedAt && <button type="button" className="btn-wine w-full" disabled={busy} onClick={restock}>Put items back in stock</button>}
       <dl className="space-y-1 text-sm">
-        {[["Consignment id", c.consignmentId], ["Courier status", c.status], ["Pathao charge", c.fee != null && money(c.fee)], ["Paid in advance", money(order.paid)], ["Cash to collect", money(c.collect ?? total - (order.paid || 0))]].map(([k, v]) => v && (
+        {[["Consignment id", c.consignmentId], ["Courier status", c.status && (pretend(c) ? `${c.status} (simulated)` : c.status)], ["Pathao says collected", c.collected != null && money(c.collected)], ["Pathao's reason", c.courierReason], ["Pathao invoice", c.invoiceId], ["Pathao charge", c.fee != null && money(c.fee)], ["Paid in advance", money(order.paid)], ["Cash to collect", money(c.collect ?? total - (order.paid || 0))]].map(([k, v]) => v && (
           <div key={k} className="flex justify-between gap-3"><dt className="text-ink/60">{k}</dt><dd className="select-text break-all text-right font-semibold">{v}</dd></div>
         ))}
       </dl>
-      <button type="button" className="btn-line w-full text-sm" disabled={busy} onClick={() => run(() => axiosPublic.post(`/admin/orders/${order._id}/parcel/refresh`), "Courier status updated")}>
+      <Timeline courier={c} />
+      <button type="button" className="btn-line w-full text-sm" disabled={busy} onClick={refresh}>
         <MdRefresh aria-hidden="true" className="text-xl" />Refresh courier status
       </button>
+      {note && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{note}</p>}
+      {config?.enabled && config.sandbox && c.sandbox && !order.returnedAt && !["delivered", "partial_delivery", "returned"].includes(c.event) && (
+        <fieldset disabled={busy} className="rounded-2xl border-2 border-dashed border-amber-500 bg-amber-50 p-3">
+          <legend className="rounded-md bg-amber-100 px-2 text-xs font-extrabold tracking-widest text-amber-900">SIMULATION</legend>
+          <p className="mb-2 text-sm text-amber-900">Pretend the courier reported this. Pathao is not told; the order and its timeline really change.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {COURIER_EVENTS.map(([event, label, , name]) => <button key={event} type="button" className="btn-line min-h-12 bg-white px-2 text-sm leading-tight" disabled={c.event === event} onClick={() => simulate(name, label)}>{label}</button>)}
+          </div>
+        </fieldset>
+      )}
     </section>
   );
 }

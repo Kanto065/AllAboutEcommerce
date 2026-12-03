@@ -99,3 +99,68 @@ test.describe("the shopper", () => {
     await expect(page.getByText("Courier status: Pending")).toBeVisible();
   });
 });
+
+test("follows a parcel through simulated courier news, and puts a return back in stock", async ({ page, request }, info) => {
+  const shot = (name) => page.screenshot({ path: `${SHOTS}/${info.project.name}-${name}.png` });
+  const stock = async () => (await productNamed(request, "UV Resin")).quantity;
+  const courier = page.getByRole("region", { name: "Courier" });
+  const simulate = async (label) => {
+    await courier.getByRole("group", { name: "SIMULATION" }).getByRole("button", { name: label, exact: true }).click();
+    await expect(courier.getByRole("list", { name: "Parcel timeline" })).toContainText(label);
+  };
+
+  await order(request);
+  await page.goto("/dashboard/Admin/orders");
+  await page.getByRole("button", { name: "Confirm order" }).click();
+  await page.getByRole("dialog", { name: "Confirm order" }).getByRole("button", { name: "Send to Pathao" }).click();
+  await page.getByRole("dialog", { name: "Invoice" }).getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: /^Open order/ }).click();
+  await simulate("Picked up");
+  expect((await api(request, "GET", `/orders/${ALICE}`, ALICE))[0].status).toBe("on the way");
+  await simulate("In transit");
+  await courier.getByRole("button", { name: "Refresh courier status" }).click();
+  await expect(courier.getByRole("status")).toContainText("SIMULATION on this parcel is kept");
+  await courier.getByRole("group", { name: "SIMULATION" }).scrollIntoViewIfNeeded();
+  await shot("simulator");
+  await simulate("Delivered");
+  await expect(courier.getByRole("group", { name: "SIMULATION" })).toHaveCount(0);
+  expect((await api(request, "GET", `/orders/${ALICE}`, ALICE))[0].status).toBe("delivered");
+
+  // a second order comes back
+  await resetShop(request);
+  await order(request);
+  const { _id } = await saved(request);
+  await api(request, "POST", `/admin/orders/${_id}/parcel`, ADMIN, { name: "Test Customer", phone: "01700000000", address: "House 1, Road 2, Dhaka", weight: 0.5, quantity: 1, deliveryType: 48, paid: 0 });
+  await page.goto("/dashboard/Admin/orders");
+  await page.getByRole("button", { name: /^Open order/ }).click();
+  await simulate("Picked up");
+  await simulate("Returned");
+  expect(await stock()).toBe(8);
+  await page.goto("/dashboard/Admin");
+  const todo = page.getByRole("link", { name: /Parcels needing attention/ });
+  await expect(todo).toContainText("1");
+  await shot("dashboard-attention");
+  await todo.click();
+  await expect(page.locator("article")).toContainText("Parcel: Returned");
+  await shot("card-attention");
+  await page.getByRole("button", { name: /^Open order/ }).click();
+  await courier.scrollIntoViewIfNeeded();
+  await shot("returned-details");
+  await courier.getByRole("button", { name: "Put items back in stock" }).click();
+  await page.getByRole("dialog", { name: "Put items back in stock?" }).getByRole("button", { name: "Put back in stock" }).click();
+  await expect(courier).toContainText("The items are back in stock");
+  await expect(courier.getByRole("button", { name: "Put items back in stock" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Move back/ })).toHaveCount(0);
+  expect(await stock()).toBe(10);
+  await shot("restocked-details");
+
+  await page.evaluate((email) => localStorage.setItem("test-user", email), ALICE);
+  await page.goto("/dashboard/purchase");
+  const timeline = page.getByRole("list", { name: "Parcel timeline" });
+  await expect(timeline).toContainText("The courier picked up your parcel");
+  await expect(timeline).toContainText("coming back to our shop");
+  await expect(timeline).not.toContainText("SIMULATION");
+  await expect(page.getByRole("button", { name: "I received it" })).toHaveCount(0);
+  await timeline.scrollIntoViewIfNeeded();
+  await shot("shopper-timeline");
+});

@@ -9,9 +9,9 @@ import { Chip, Empty, PageHead, Spinner, money } from "../../../Components/ui";
 
 const PERIODS = [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"]];
 const TODO = [
+  ["attention", "Parcels needing attention", `${A}/orders?status=attention`],
   ["pending", "New orders to confirm", `${A}/orders?status=pending`],
   ["confirmed", "Confirmed, to send", `${A}/orders?status=confirmed`],
-  // courier (Pathao, Steadfast) delivery status belongs with this one when it is added
   ["onTheWay", "On the way", `${A}/orders?status=on%20the%20way`],
   ["soldOut", "Products with sold out items", `${A}/allProducts?stock=out`],
   ["lowStock", "Products running low", `${A}/allProducts?stock=low`],

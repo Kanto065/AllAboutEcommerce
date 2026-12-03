@@ -67,7 +67,7 @@ describe("GET /admin/stats", () => {
     assert.deepEqual(today.profit, { estimate: 256, lines: 1, linesWithoutCost: 1 });
     assert.deepEqual(today.best, [{ name: "Ink", quantity: 5, value: 77 + 240 + 85 }, { name: "Resin", quantity: 2, value: 856 }]);
     assert.deepEqual(today.days, [{ day: dhakaDay(Date.now()), orders: 4, value: 1673, delivered: 1433 }]);
-    assert.deepEqual(today.todo, { pending: 1, confirmed: 1, onTheWay: 1, soldOut: 2, lowStock: 1 });
+    assert.deepEqual(today.todo, { pending: 1, confirmed: 1, onTheWay: 1, attention: 0, soldOut: 2, lowStock: 1 });
 
     const week = (await stats("7d")).data;
     assert.equal(week.days.length, 7);

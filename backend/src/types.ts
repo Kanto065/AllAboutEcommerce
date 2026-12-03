@@ -17,6 +17,11 @@ export interface Product extends Doc {
 export const ORDER_STATUSES = ["pending", "confirmed", "on the way", "delivered"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const COURIER_EVENTS = ["picked_up", "in_transit", "out_for_delivery", "delivered", "partial_delivery", "on_hold", "delivery_failed", "returned"] as const;
+export type CourierEvent = (typeof COURIER_EVENTS)[number];
+/** "test": a webhook body taken as it is, which only a sandbox server does (Pathao's TEST button sends such samples). */
+export type CourierSource = "pathao" | "simulated" | "test";
+
 /** The courier parcel of an order. "check": nobody knows whether Pathao made it; a manager must look. */
 export interface Courier {
   state: "sending" | "check" | "sent";
@@ -32,6 +37,12 @@ export interface Courier {
   invoiceId?: string;
   statusAt?: string;
   reason?: string;
+  /** cash Pathao says it collected, and its own reason for a hold, failure or return: shown to managers only */
+  collected?: number;
+  courierReason?: string;
+  /** the latest courier event applied, and all of them in the order they were applied */
+  event?: CourierEvent;
+  timeline?: { event: CourierEvent; at: string; source: CourierSource }[];
 }
 
 export interface Order extends Doc {
@@ -40,6 +51,8 @@ export interface Order extends Doc {
   courier?: Courier;
   /** consignment ids of parcels a manager said were cancelled when moving the order back */
   oldParcels?: string[];
+  /** set once when a returned parcel's items went back into stock; the order is then closed and never counts as delivered */
+  returnedAt?: string;
   orderId: string;
   email: string;
   name: string;

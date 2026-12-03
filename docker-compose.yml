@@ -50,6 +50,8 @@ services:
       PATHAO_USERNAME: ${PATHAO_USERNAME:-}
       PATHAO_PASSWORD: ${PATHAO_PASSWORD:-}
       PATHAO_STORE_ID: ${PATHAO_STORE_ID:-}
+      PATHAO_WEBHOOK_SECRET: ${PATHAO_WEBHOOK_SECRET:-}
+      PATHAO_WEBHOOK_HANDSHAKE: ${PATHAO_WEBHOOK_HANDSHAKE:-}
     depends_on:
       allabout-postgres: { condition: service_healthy }
       allabout-minio: { condition: service_started }

@@ -38,6 +38,10 @@ function itemValue(order: Order, lines: ReturnType<typeof line>[]): number {
 /** What the customer owes for an order, delivery included. NaN when it cannot be known. */
 export const orderAmount = (order: Order, items: OrderItem[]): number => itemValue(order, items.map(line)) + (amount(order.deliveryFee) || 0);
 
+/** The courier reported trouble that a manager has not dealt with yet. */
+export const needsAttention = ({ courier, status, returnedAt }: Order): boolean =>
+  !returnedAt && (courier?.event === "returned" || (status !== "delivered" && ["partial_delivery", "delivery_failed", "on_hold"].includes(courier?.event ?? "")));
+
 export function periodStart(period: Period, now: number): number {
   return Math.floor((now + DHAKA) / DAY) * DAY - DHAKA - (PERIODS[period] - 1) * DAY;
 }
@@ -66,7 +70,8 @@ export function shopStats(period: Period, now: number, orders: { order: Order; a
     skipped.lines += lines.filter((l) => !l).length;
     const value = itemValue(order, lines);
     const fee = amount(order.deliveryFee) || 0;
-    const done = order.status === "delivered";
+    // a returned and restocked order stays among those placed, but is neither delivered nor sold
+    const done = order.status === "delivered" && !order.returnedAt;
     for (const total of done ? [placed, delivered] : [placed]) {
       total.orders++;
       total.deliveryFees += fee;
@@ -78,7 +83,7 @@ export function shopStats(period: Period, now: number, orders: { order: Order; a
     if (Number.isNaN(value)) skipped.orders++;
 
     for (const l of lines) {
-      if (!l) continue;
+      if (!l || order.returnedAt) continue;
       const product = byId.get(l.productId);
       const seller = sellers.get(l.productId) || { name: product?.name || l.name, quantity: 0, value: 0 };
       seller.quantity += l.quantity;
@@ -101,7 +106,7 @@ export function shopStats(period: Period, now: number, orders: { order: Order; a
     grouped.set(key, [...(grouped.get(key) || []), Number(p.quantity) || 0]);
   }
   const having = (test: (q: number) => boolean) => [...grouped.values()].filter((list) => list.some(test)).length;
-  const status = (s: string) => orders.filter((o) => o.order.status === s).length;
+  const status = (s: string) => orders.filter((o) => o.order.status === s && !o.order.returnedAt).length;
 
   const valued = placed.orders - skipped.orders;
   return {
@@ -114,6 +119,6 @@ export function shopStats(period: Period, now: number, orders: { order: Order; a
     skipped,
     days: [...days.values()],
     best: [...sellers.values()].sort((a, b) => b.quantity - a.quantity || b.value - a.value).slice(0, 5),
-    todo: { pending: status("pending"), confirmed: status("confirmed"), onTheWay: status("on the way"), soldOut: having((q) => q < 1), lowStock: having((q) => q > 0 && q < 5) },
+    todo: { pending: status("pending"), confirmed: status("confirmed"), onTheWay: status("on the way"), attention: orders.filter((o) => needsAttention(o.order)).length, soldOut: having((q) => q < 1), lowStock: having((q) => q > 0 && q < 5) },
   };
 }

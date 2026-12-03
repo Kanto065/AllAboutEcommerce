@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, beforeEach, describe, it } from "node:test";
+import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { settings, stores } from "../src/pathao.js";
 import { fakePathao } from "./fake-pathao.js";
 import { ADMIN, ALICE, DELIVERY, start, type Ctx } from "./helpers.js";
@@ -188,5 +188,185 @@ describe("courier parcels", () => {
     assert.equal((await confirm(id, { paid: 300 })).status, 200);
     const o = await saved(id);
     assert.deepEqual([o.status, o.paid, o.total], ["confirmed", 300, 936]);
+  });
+});
+
+describe("what the courier reports", () => {
+  const simulate = (id: string, event: string, as = ADMIN) => t.call("POST", `/admin/orders/${id}/parcel/simulate`, as, { event: `order.${event.replace(/_/g, "-")}` });
+  const restock = (id: string, as = ADMIN) => t.call("POST", `/admin/orders/${id}/parcel/restock`, as);
+  const refresh = (id: string) => t.call("POST", `/admin/orders/${id}/parcel/refresh`, ADMIN);
+  const events = async (id: string) => (await saved(id)).courier!.timeline?.map((e) => e.event) ?? [];
+  const money = async (id: string) => { const o = await saved(id); return [o.total, o.subtotal, o.deliveryFee, o.paid, o.courier!.collect]; };
+  const stats = async () => (await t.call("GET", "/admin/stats", ADMIN)).data;
+  const stock = async () => (await t.db.find("products"))[0]!.quantity;
+  const sentOrder = async () => { const id = await order(); assert.equal((await send(id, { paid: 100 })).status, 200); return id; };
+  afterEach(() => { delete process.env.PATHAO_WEBHOOK_SECRET; delete process.env.PATHAO_WEBHOOK_HANDSHAKE; });
+
+  it("translates Pathao's words in one place", async () => {
+    const { fromPathao } = await import("../src/courier.js"); // not at the top: it opens the database pool
+    const names = ["picked", "at-the-sorting-hub", "in-transit", "received-at-last-mile-hub", "assigned-for-delivery", "delivered", "partial-delivery", "returned", "paid-return", "returned-to-merchant", "delivery-failed", "on-hold"];
+    assert.deepEqual(names.map((n) => fromPathao(`order.${n}`)),
+      ["picked_up", "in_transit", "in_transit", "out_for_delivery", "out_for_delivery", "delivered", "partial_delivery", "returned", "returned", "returned", "delivery_failed", "on_hold"]);
+    assert.deepEqual(["In Transit", "At the Sorting HUB", "Return", "Pending", "order.paid", "order.pickup-requested", "constructor"].map(fromPathao), ["in_transit", "in_transit", "returned", undefined, undefined, undefined, undefined]);
+  });
+
+  it("moves the order forward only, ignores repeats and stale news, and leaves money and stock alone", async () => {
+    const id = await sentOrder();
+    const [before, left] = [await money(id), await stock()];
+    const applied = async (event: string) => (await simulate(id, event)).data.applied;
+    assert.equal(await applied("picked"), true);
+    assert.equal((await saved(id)).status, "on the way");
+    assert.equal(await applied("picked"), false);
+    assert.equal(await applied("assigned_for_delivery"), true);
+    assert.equal(await applied("in_transit"), false, "older");
+    assert.equal(await applied("delivery_failed"), true);
+    assert.equal((await stats()).todo.attention, 1);
+    assert.equal(await applied("picked"), false, "nothing is picked up twice");
+    assert.equal(await applied("in_transit"), true, "another attempt");
+    assert.equal((await stats()).todo.attention, 0);
+    assert.equal(await applied("delivered"), true);
+    for (const late of ["returned", "in_transit", "on_hold", "delivered"] as const) assert.equal(await applied(late), false, late);
+    assert.equal((await saved(id)).status, "delivered");
+    assert.deepEqual(await events(id), ["picked_up", "out_for_delivery", "delivery_failed", "in_transit", "delivered"]);
+    assert.deepEqual([await money(id), await stock()], [before, left]);
+
+    // the manager's undo stands: the repeat of an old event does not take it back
+    assert.equal((await t.call("POST", `/admin/orders/${id}/back`, ADMIN, { from: "delivered" })).status, 200);
+    assert.equal(await applied("delivered"), false);
+    assert.equal((await saved(id)).status, "on the way");
+
+    const mine = (await t.call("GET", `/orders/${ALICE}`, ALICE)).data[0].courier;
+    assert.deepEqual(Object.keys(mine).sort(), ["consignmentId", "event", "status", "timeline"]);
+    assert.deepEqual(Object.keys(mine.timeline[0]).sort(), ["at", "event"]);
+  });
+
+  it("puts a returned parcel back in stock exactly once and never counts it as delivered", async () => {
+    const id = await sentOrder();
+    assert.equal((await restock(id)).status, 409, "not returned");
+    await t.call("PATCH", `/updateorder/${id}`, ADMIN, { status: "on the way" });
+    await t.call("PATCH", `/updateorder/${id}`, ADMIN, { status: "delivered" });
+    assert.equal((await stats()).delivered.value, 856);
+    await simulate(id, "returned");
+    const [before, left] = [await money(id), await stock()];
+    assert.equal((await saved(id)).status, "delivered", "the courier never changes this by itself");
+    assert.equal((await stats()).todo.attention, 1);
+    assert.deepEqual((await Promise.all([restock(id), restock(id)])).map((r) => r.status).sort(), [200, 409]);
+    assert.equal(await stock(), left + 2);
+    assert.deepEqual(await money(id), before);
+    const s = await stats();
+    assert.deepEqual([s.delivered.orders, s.delivered.value, s.profit.estimate, s.best, s.todo.attention, s.todo.onTheWay, s.placed.orders, s.placed.value], [0, 0, 0, [], 0, 0, 1, 856]);
+    for (const res of [await t.call("POST", `/admin/orders/${id}/back`, ADMIN, { from: "delivered" }), await t.call("DELETE", `/deleteorder/${id}`, ADMIN), await send(id), await restock(id)]) assert.equal(res.status, 409);
+    assert.equal(await stock(), left + 2);
+    assert.equal((await t.db.find("parsesproducts")).length, 1);
+  });
+
+  it("does not let a shopper receive a returned parcel, or anyone but a manager simulate or restock", async () => {
+    const id = await sentOrder();
+    for (const [who, status] of [[ALICE, 403], [undefined, 401]] as const) {
+      assert.equal((await t.call("POST", `/admin/orders/${id}/parcel/simulate`, who, { event: "delivered" })).status, status);
+      assert.equal((await t.call("POST", `/admin/orders/${id}/parcel/restock`, who)).status, status);
+    }
+    assert.equal((await simulate(id, "teleported")).status, 400);
+    await simulate(id, "in_transit");
+    await simulate(id, "returned");
+    assert.equal((await t.call("PATCH", `/updateorder/${id}`, ALICE, { status: "delivered" })).status, 403);
+  });
+
+  it("refuses to simulate on live settings, for a live parcel, or without a parcel", async () => {
+    const bare = await order();
+    assert.equal((await simulate(bare, "delivered")).status, 409);
+    await t.db.pool.query("TRUNCATE orders, parsesproducts");
+    const id = await sentOrder();
+    process.env.PATHAO_BASE_URL = "https://api-hermes.pathao.com";
+    assert.equal((await simulate(id, "delivered")).status, 403);
+    delete process.env.PATHAO_BASE_URL;
+    assert.equal((await simulate(id, "delivered")).status, 403);
+    process.env.PATHAO_BASE_URL = fake.url;
+    await t.db.updateById("orders", id, { courier: { ...(await saved(id)).courier, sandbox: false } });
+    assert.equal((await simulate(id, "delivered")).status, 409);
+    assert.deepEqual([(await saved(id)).status, await events(id)], ["confirmed", []]);
+  });
+
+  it("applies what Pathao says on refresh, and says so when it keeps a simulated state", async () => {
+    const id = await sentOrder();
+    await simulate(id, "in_transit");
+    const kept = (await refresh(id)).data;
+    assert.match(kept.note, /"Pending".*SIMULATION.*kept/);
+    assert.deepEqual([kept.courier.status, kept.courier.event], ["In transit", "in_transit"]);
+    fake.state.status = "Delivered";
+    assert.equal((await refresh(id)).data.note, undefined);
+    assert.deepEqual([(await saved(id)).status, (await saved(id)).courier!.timeline!.at(-1)!.source], ["delivered", "pathao"]);
+    fake.state.status = "Pending";
+    assert.match((await refresh(id)).data.note, /older/);
+    assert.equal((await saved(id)).courier!.status, "Delivered");
+  });
+
+  describe("webhook", () => {
+    const HELLO = "X-Pathao-Merchant-Webhook-Integration-Secret";
+    const LIVE = () => (process.env.PATHAO_BASE_URL = fake.url.replace("courier-api-sandbox", "courier-api-live"));
+    const hook = (body: object, headers: Record<string, string> = { "X-PATHAO-Signature": "hook-secret" }) =>
+      fetch(`${t.base}/webhooks/pathao`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+    const settled = () => new Promise((r) => setTimeout(r, 300));
+    const on = () => { process.env.PATHAO_WEBHOOK_SECRET = "hook-secret"; process.env.PATHAO_WEBHOOK_HANDSHAKE = "panel-value"; };
+    const BODY = { consignment_id: "DL04120001", event: "order.delivered", updated_at: "2024-12-27 23:49:43", store_id: 42, collected_amount: 700 };
+
+    it("does not exist without a secret", async () => {
+      assert.equal((await hook({ event: "webhook_integration" })).status, 404);
+    });
+
+    it("wants the right signature and answers the handshake with the panel's value", async () => {
+      on();
+      for (const headers of [{}, { "X-PATHAO-Signature": "hook-secreT" }, { [HELLO]: "panel-value" }] as Record<string, string>[]) {
+        const res = await hook({ event: "webhook_integration" }, headers);
+        assert.deepEqual([res.status, res.headers.get(HELLO)], [401, null]);
+      }
+      const hello = await hook({ event: "webhook_integration" });
+      assert.deepEqual([hello.status, hello.headers.get(HELLO)], [202, "panel-value"]);
+      assert.equal((await hook({ event: "store.created" })).headers.get(HELLO), null);
+    });
+
+    it("on live settings only takes it as a signal and applies Pathao's own answer", async () => {
+      on();
+      const id = await sentOrder();
+      const before = await money(id);
+      const { orderId } = await saved(id);
+      LIVE();
+      assert.equal((await hook(BODY)).status, 202);
+      await settled();
+      assert.deepEqual([await events(id), (await saved(id)).courier!.collected], [[], 700], "Pathao still says Pending");
+      fake.state.status = "In Transit";
+      await hook(BODY, {});
+      await hook({ ...BODY, consignment_id: "NOPE999", merchant_order_id: orderId });
+      await settled();
+      assert.deepEqual(await events(id), []);
+      await hook(BODY);
+      await hook(BODY);
+      await settled();
+      assert.deepEqual([(await saved(id)).status, await events(id), (await saved(id)).courier!.timeline![0]!.source], ["on the way", ["in_transit"], "pathao"]);
+      assert.deepEqual(await money(id), before);
+    });
+
+    it("on a sandbox server applies the body of a TEST sample, to sandbox parcels only", async () => {
+      on();
+      const id = await sentOrder();
+      const before = await money(id);
+      const sample = { consignment_id: "FAKE123", merchant_order_id: (await saved(id)).orderId, event: "order.partial-delivery", collected_amount: "500", reason: "Customer kept one" };
+      await hook(sample);
+      await settled();
+      const c = (await saved(id)).courier!;
+      assert.deepEqual([c.event, c.timeline![0]!.source, c.collected, c.courierReason, c.consignmentId], ["partial_delivery", "test", 500, "Customer kept one", "DL04120001"]);
+      await hook({ consignment_id: "DL04120001", event: "order.paid", invoice_id: "INV9" });
+      await settled();
+      assert.equal((await saved(id)).courier!.invoiceId, "INV9");
+      assert.deepEqual(await money(id), before);
+      const mine = (await t.call("GET", `/orders/${ALICE}`, ALICE)).data[0].courier;
+      assert.doesNotMatch(JSON.stringify(mine), /Customer kept|INV9|500|test/);
+
+      await t.db.updateById("orders", id, { courier: { ...c, event: undefined, timeline: [], sandbox: false } });
+      await hook(sample);
+      await hook({ ...sample, consignment_id: "DL04120001" });
+      await settled();
+      assert.deepEqual(await events(id), []);
+    });
   });
 });

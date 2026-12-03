@@ -13,10 +13,14 @@ import { failed } from "../../../Components/notify";
 import { Chip, Empty, PageHead, STATUS_LABEL, StatusBadge } from "../../../Components/ui";
 import ParcelSheet, { ParcelState, Sandbox, held, useCourier } from "./ParcelSheet";
 import Invoice from "./Invoice";
+import { eventLabel, needsAttention, pretend } from "../../../Components/Courier";
 
 // "Confirm order" opens the courier sheet; the later steps happen on the tap
 const PREVIOUS = { confirmed: "pending", "on the way": "confirmed", delivered: "on the way" };
 const NEXT = { pending: ["confirmed", "Confirm order"], confirmed: ["on the way", "Send out"], "on the way": ["delivered", "Mark delivered"] };
+// a returned and restocked order is closed
+const nextStep = (o) => (o.returnedAt ? undefined : NEXT[o.status]);
+const shownStatus = (o) => (o.returnedAt ? "returned" : o.status);
 
 export default function OrderList({ title, orders, refetch, statuses }) {
   const axiosPublic = useAxiosPublic();
@@ -34,7 +38,7 @@ export default function OrderList({ title, orders, refetch, statuses }) {
 
   const term = q.trim().toLowerCase();
   const list = orders.filter(
-    (o) => (!status || o.status === status) && (!term || [o.orderId, o.name, o.phone, o.email].some((v) => String(v || "").toLowerCase().includes(term)))
+    (o) => (!status || (status === "attention" ? needsAttention(o) : o.status === status)) && (!term || [o.orderId, o.name, o.phone, o.email].some((v) => String(v || "").toLowerCase().includes(term)))
   );
 
   const run = async (id, request, done) => {
@@ -74,6 +78,7 @@ export default function OrderList({ title, orders, refetch, statuses }) {
   const remove = async (o) => {
     if (await ask({ title: `Delete order #${o.orderId}?`, text: "The items go back into stock. This cannot be undone.", ok: "Delete order", danger: true })) run(o._id, () => axiosPublic.delete(`/deleteorder/${o._id}`), "Order deleted");
   };
+  const troubled = orders.filter(needsAttention).length;
   const byId = (id) => orders.find((o) => o._id === id);
   const shown = byId(open);
   const booking = byId(parcel);
@@ -87,7 +92,7 @@ export default function OrderList({ title, orders, refetch, statuses }) {
   return (
     <>
       <Helmet><title>{`All About Craft BD | ${title}`}</title></Helmet>
-      <PageHead title={title} sub={`${orders.filter((o) => o.status !== "delivered").length} open, ${orders.length} in all`}><Sandbox show={courier?.enabled && courier.sandbox} /></PageHead>
+      <PageHead title={title} sub={`${orders.filter((o) => o.status !== "delivered" && !o.returnedAt).length} open, ${orders.length} in all`}><Sandbox show={courier?.enabled && courier.sandbox} /></PageHead>
       <div className="mb-3 space-y-2">
         <label className="relative block">
           <IoSearch aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/45" />
@@ -95,6 +100,7 @@ export default function OrderList({ title, orders, refetch, statuses }) {
         </label>
         <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
           <Chip active={!status} onClick={() => filter("status", "")}>All {orders.length}</Chip>
+          {(troubled > 0 || status === "attention") && <Chip active={status === "attention"} onClick={() => filter("status", "attention")}>Needs attention {troubled}</Chip>}
           {statuses.map((s) => <Chip key={s} active={status === s} onClick={() => filter("status", s)}>{STATUS_LABEL[s]} {orders.filter((o) => o.status === s).length}</Chip>)}
         </div>
       </div>
@@ -129,18 +135,19 @@ function Order({ order, busy, onOpen, onAdvance }) {
           <span className="block truncate text-sm">{orderSummary(items)}</span>
           <span className="block truncate text-sm text-ink/60">{order.address}</span>
           <span className="mt-1 flex flex-wrap items-center gap-2">
-            <StatusBadge status={order.status} />
+            <StatusBadge status={shownStatus(order)} />
+            {needsAttention(order) && <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">Parcel: {eventLabel(order.courier.event)}</span>}
             <span className="text-xs text-ink/50">#{order.orderId} · {orderDate(order)}</span>
             {held(order) && <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">Check in Pathao panel</span>}
-            {order.courier?.consignmentId && <span className="break-all text-xs font-semibold">{order.courier.consignmentId} · {order.courier.status}</span>}
+            {order.courier?.consignmentId && <span className="break-all text-xs font-semibold">{order.courier.consignmentId} · {order.courier.status}{pretend(order.courier) && " (simulated)"}</span>}
           </span>
         </span>
       </button>
       <div className="flex items-center gap-2 border-t border-ink/10 p-2">
         <a href={`tel:${order.phone}`} aria-label={`Call ${order.name}`} className="icon-btn bg-mist text-xl"><MdCall /></a>
         <a href={whatsapp(order.phone)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${order.name}`} className="icon-btn bg-mist text-xl"><FaWhatsapp /></a>
-        {NEXT[order.status]
-          ? <button type="button" className="btn-wine ml-auto flex-1 sm:max-w-60" disabled={busy} onClick={onAdvance}>{held(order) ? "Check Pathao parcel" : NEXT[order.status][1]}</button>
+        {nextStep(order)
+          ? <button type="button" className="btn-wine ml-auto flex-1 sm:max-w-60" disabled={busy} onClick={onAdvance}>{held(order) ? "Check Pathao parcel" : nextStep(order)[1]}</button>
           : <button type="button" className="btn-line ml-auto text-sm" onClick={onOpen}>Details</button>}
       </div>
     </article>
@@ -155,7 +162,7 @@ function Details({ order, busy, onClose, onAdvance, onBack, onDelete, refetch, o
   return (
     <Dialog title={`Order #${order.orderId}`} onClose={onClose}>
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2"><StatusBadge status={order.status} /><span className="text-sm text-ink/60">{orderDate(order)}</span></div>
+        <div className="flex items-center justify-between gap-2"><StatusBadge status={shownStatus(order)} /><span className="text-sm text-ink/60">{orderDate(order)}</span></div>
         <section aria-label="Customer" className="space-y-3 rounded-2xl bg-mist p-3">
           <div className="flex items-start gap-2">
             <address className="min-w-0 flex-1 break-words not-italic"><b className="block">{order.name}</b>{order.phone}<span className="block text-sm text-ink/70">{order.address}</span></address>
@@ -168,13 +175,13 @@ function Details({ order, busy, onClose, onAdvance, onBack, onDelete, refetch, o
         <ParcelState order={order} total={sum} refetch={refetch} onSend={onSend} />
         <button type="button" className="btn-line w-full" onClick={onInvoice}><MdReceiptLong aria-hidden="true" className="text-xl" />Invoice</button>
         {order.oldParcels?.length > 0 && <p className="break-words text-sm text-ink/60">Cancelled parcels: {order.oldParcels.join(", ")}</p>}
-        {PREVIOUS[order.status] && !held(order) && (
+        {PREVIOUS[order.status] && !held(order) && !order.returnedAt && (
           <button type="button" className="btn-line w-full text-sm" disabled={busy} onClick={onBack}><MdUndo aria-hidden="true" className="text-xl" />Move back to {STATUS_LABEL[PREVIOUS[order.status]]}</button>
         )}
         <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-ink/10 bg-white px-5 py-3">
           {order.status === "pending" && !order.courier && <button type="button" className="btn-line text-red-600" disabled={busy} onClick={onDelete}>Delete order</button>}
-          {NEXT[order.status] && !held(order)
-            ? <button type="button" className="btn-wine flex-1" disabled={busy} onClick={onAdvance}>{NEXT[order.status][1]}</button>
+          {nextStep(order) && !held(order)
+            ? <button type="button" className="btn-wine flex-1" disabled={busy} onClick={onAdvance}>{nextStep(order)[1]}</button>
             : <form method="dialog" className="flex-1"><button className="btn-line w-full">Close</button></form>}
         </div>
       </div>

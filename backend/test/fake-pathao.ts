@@ -18,7 +18,7 @@ export async function fakePathao() {
     for await (const chunk of req) text += chunk;
     const body = text ? JSON.parse(text) : {};
     const send = (code: number, data: object) => res.writeHead(code, { "content-type": "application/json" }).end(JSON.stringify(data));
-    const path = req.url!.replace("/courier-api-sandbox", "");
+    const path = req.url!.replace(/^\/courier-api-\w+/, "");
     if (path === "/aladdin/api/v1/issue-token") {
       if (body.client_secret !== "fake-secret") return send(401, { message: "Wrong client" });
       state.signIns.push(body.grant_type);

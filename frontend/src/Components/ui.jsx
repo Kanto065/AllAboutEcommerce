@@ -75,8 +75,8 @@ export function AddStepper({ value, max, onChange, label }) {
 }
 
 export const STATUS_STEPS = ["pending", "confirmed", "on the way", "delivered"];
-export const STATUS_LABEL = { pending: "Order placed", confirmed: "Confirmed", "on the way": "On the way", delivered: "Delivered" };
-const STATUS_TONE = { pending: "bg-amber-100 text-amber-800", confirmed: "bg-resin-tint text-resin-dark", "on the way": "bg-wine-tint text-wine", delivered: "bg-emerald-100 text-emerald-800" };
+export const STATUS_LABEL = { pending: "Order placed", confirmed: "Confirmed", "on the way": "On the way", delivered: "Delivered", returned: "Returned" };
+const STATUS_TONE = { pending: "bg-amber-100 text-amber-800", confirmed: "bg-resin-tint text-resin-dark", "on the way": "bg-wine-tint text-wine", delivered: "bg-emerald-100 text-emerald-800", returned: "bg-red-100 text-red-800" };
 
 export const StatusBadge = ({ status }) => (
   <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_TONE[status] || "bg-mist"}`}>{STATUS_LABEL[status] || status}</span>
