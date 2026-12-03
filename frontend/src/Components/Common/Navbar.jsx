@@ -1,9 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
 import { CgProfile } from "react-icons/cg";
-import { FaHome, FaList, FaCartArrowDown } from "react-icons/fa";
+import { FaHome } from "react-icons/fa";
 import { IoIosClose, IoMdAdd, IoMdRemove } from "react-icons/io";
 import { IoSearch } from "react-icons/io5";
-import { MdFormatListNumberedRtl, MdMenu, MdOutlineFavoriteBorder, MdOutlineShoppingBag } from "react-icons/md";
+import { MdInventory2, MdListAlt, MdLocalShipping, MdMenu, MdOutlineFavoriteBorder, MdOutlineShoppingBag } from "react-icons/md";
 import useAuth from "../../Hooks/useAuth";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
 import { Link, useLocation } from "react-router-dom";
@@ -15,7 +15,6 @@ import useCart from "../../Hooks/useCart";
 import usePurchased from "../../Hooks/usePurchased";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import useWish from "../../Hooks/useWish";
-import useSold from "../../Hooks/useSold";
 
 const Navbar = () => {
   const axiosPublic = useAxiosPublic();
@@ -35,7 +34,6 @@ const Navbar = () => {
   const [cart] = useCart();
   const [wish] = useWish();
   const [purchased] = usePurchased();
-  const [sold] = useSold();
   const pathname = useLocation().pathname;
 
   // Debounced search to avoid excessive API calls
@@ -62,6 +60,7 @@ const Navbar = () => {
     return subCategories?.filter((item) => item?.category === categoryName) || [];
   }, [subCategories, categoryName]);
 
+  const onListing = pathname === "/products"; // that page has its own search and categories
   const isAdmin = databaseUser?.role === "admin";
   const closeSearch = () => { setSearch(false); setSearchText(""); };
   const closeMenu = () => setMenu(false);
@@ -69,10 +68,10 @@ const Navbar = () => {
   const tabs = [
     { to: "/", label: "Home", icon: <FaHome /> },
     isAdmin
-      ? { to: "/dashboard/Admin/sold", label: "Sold", icon: <MdFormatListNumberedRtl />, count: sold?.length }
-      : { to: "/dashboard/purchase", label: "Orders", icon: <FaCartArrowDown />, count: purchased?.length },
+      ? { to: "/dashboard/Admin/orders", label: "Orders", icon: <MdListAlt />, count: purchased?.length }
+      : { to: "/dashboard/purchase", label: "Orders", icon: <MdLocalShipping />, count: purchased?.length },
     isAdmin
-      ? { to: "/dashboard/Admin/orders", label: "Ordered", icon: <FaList />, count: purchased?.length }
+      ? { to: "/dashboard/Admin/allProducts", label: "Products", icon: <MdInventory2 /> }
       : { to: "/dashboard/cart", label: "Cart", icon: <MdOutlineShoppingBag />, count: cart?.length },
     {
       to: user ? "/dashboard" : "/login",
@@ -100,10 +99,10 @@ const Navbar = () => {
               All About <span className="text-wine">Craft BD</span>
             </span>
           </Link>
-          <button onClick={() => setSearch(true)} className="ml-auto hidden h-11 max-w-md flex-1 items-center gap-2 rounded-full bg-mist px-4 text-left text-ink/55 md:flex">
+          <button onClick={() => setSearch(true)} className={`ml-auto h-11 max-w-md flex-1 items-center gap-2 rounded-full bg-mist px-4 text-left text-ink/55 hidden ${onListing ? "" : "md:flex"}`}>
             <IoSearch /> Search resin, molds, flowers
           </button>
-          <button className={`${iconBtn} ml-auto md:hidden`} onClick={() => setSearch(true)} aria-label="Search"><IoSearch /></button>
+          <button className={`${iconBtn} ml-auto ${onListing ? "invisible" : "md:hidden"}`} onClick={() => setSearch(true)} aria-label="Search"><IoSearch /></button>
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Account">
             {headerLinks.map((t) => (
               <Link key={t.label} to={t.to} aria-label={t.label} title={t.label} className={iconBtn}>
@@ -112,7 +111,7 @@ const Navbar = () => {
             ))}
           </nav>
         </div>
-        <ul className="no-bar wrap flex gap-2 overflow-x-auto pb-2">
+        <ul className={`no-bar wrap gap-2 overflow-x-auto pb-2 ${onListing ? "hidden" : "flex"}`}>
           {mainCategories?.map((c) => (
             <li key={c?._id} className="shrink-0">
               <Link to={`/products?maincategory=${c?._id}`} className="block rounded-full border border-ink/10 px-4 py-1.5 text-sm font-semibold hover:border-wine hover:bg-wine-tint hover:text-wine">

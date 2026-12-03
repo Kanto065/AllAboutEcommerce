@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 export default function AllTopSells() {
   const axiosPublic = useAxiosPublic();
   const [load, setLoad] = useState(false);
-  const [allProducts] = useAllProducts();
+  const [allProducts] = useAllProducts(false);
   const [add, setAdd] = useState(null);
   const [typ, setTyp] = useState("Featured");
   const [showProducts, setShowProducts] = useState([]);

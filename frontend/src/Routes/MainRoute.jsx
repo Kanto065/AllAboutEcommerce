@@ -1,3 +1,4 @@
+import { Navigate } from "react-router-dom";
 import { createBrowserRouter } from "react-router-dom";
 import MainLayout from "../Layouts/MainLayout"
 import Home from "../Page/Home/Home";
@@ -22,7 +23,6 @@ import MainCategories from "../Page/Dashboard/Admin/MainCategories";
 import SubCategories from "../Page/Dashboard/Admin/SubCategories";
 import AllTopSells from "../Page/Dashboard/Admin/AllTopSells";
 import Banners from "../Page/Dashboard/Admin/Banners";
-import Sold from "../Page/Dashboard/Admin/Sold";
 
 const router = createBrowserRouter([
   {
@@ -74,7 +74,7 @@ const router = createBrowserRouter([
               },
               {
                 path: '/dashboard/Admin/sold',
-                element: <Sold />
+                element: <Navigate to="/dashboard/Admin/orders" replace />
               },
               {
                 path: '/dashboard/Admin/allProducts',

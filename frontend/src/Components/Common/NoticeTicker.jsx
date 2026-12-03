@@ -23,10 +23,10 @@ export default function NoticeTicker() {
   );
 
   return (
-    <aside aria-label="Shop notice" className="flex items-stretch bg-wine text-white">
-      <span className="z-10 grid shrink-0 place-items-center bg-wine-dark px-3 text-2xl"><MdCampaign aria-hidden="true" /></span>
-      <button type="button" onClick={() => setPaused(!paused)} aria-pressed={paused} title="Tap to pause" className={`ticker min-h-11 flex-1 overflow-hidden text-left font-medium ${paused ? "ticker-paused" : ""}`}>
-        <span className="ticker-track flex w-max whitespace-nowrap py-2" style={{ animationDuration: duration }}>
+    <aside aria-label="Shop notice" className="flex items-stretch border-b border-ink/5 bg-mist text-ink/70">
+      <span className="z-10 grid shrink-0 place-items-center px-3 text-lg text-wine"><MdCampaign aria-hidden="true" /></span>
+      <button type="button" onClick={() => setPaused(!paused)} aria-pressed={paused} title="Tap to pause" className={`ticker min-h-9 flex-1 overflow-hidden text-left text-sm ${paused ? "ticker-paused" : ""}`}>
+        <span className="ticker-track flex w-max whitespace-nowrap py-1.5" style={{ animationDuration: duration }}>
           {half(false)}
           {half(true)}
         </span>

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { MdPersonOutline, MdOutlineShoppingBag, MdFavoriteBorder, MdLocalShipping, MdListAlt, MdCheckCircleOutline, MdInventory2, MdCategory, MdStarOutline, MdImage, MdPeopleOutline, MdLogout } from "react-icons/md";
+import { MdPersonOutline, MdOutlineShoppingBag, MdFavoriteBorder, MdLocalShipping, MdListAlt, MdInventory2, MdCategory, MdStarOutline, MdImage, MdPeopleOutline, MdLogout } from "react-icons/md";
 import toast from "react-hot-toast";
 import useAuth from "../Hooks/useAuth";
 import useDatabaseUser from "../Hooks/useDatabaseUser";
@@ -22,7 +22,7 @@ export default function Dashboard() {
   const profile = ["/dashboard", "Profile", MdPersonOutline];
   const groups = admin
     ? [
-        ["Sales", [[`${A}/orders`, "New orders", MdListAlt, orders.length], [`${A}/sold`, "Sent & delivered", MdCheckCircleOutline]]],
+        ["Sales", [[`${A}/orders`, "Orders", MdListAlt, orders.length]]],
         ["Catalogue", [[`${A}/allProducts`, "Products", MdInventory2], [`${A}/allmaincategories`, "Main categories", MdCategory], [`${A}/allcategories`, "Categories", MdCategory], [`${A}/allsubcategories`, "Sub categories", MdCategory]]],
         ["Shop front", [[`${A}/allTopSells`, "Featured", MdStarOutline], [`${A}/allBanners`, "Banners & notice", MdImage]]],
         ["People", [[`${A}/allusers`, "Users", MdPeopleOutline], profile]],

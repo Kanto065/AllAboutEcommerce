@@ -1,9 +1,7 @@
-import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { IoSearch } from "react-icons/io5";
 import useAllProducts from "../../Hooks/useAllProducts";
-import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import useMainCategories from "../../Hooks/useMainCategories";
 import useCategories from "../../Hooks/useCategories";
 import useSubCategories from "../../Hooks/useSubCategories";
@@ -19,13 +17,11 @@ const SORTS = {
 };
 
 export default function Products() {
-  const axiosPublic = useAxiosPublic();
   const [params, setParams] = useSearchParams();
-  const [allProducts] = useAllProducts();
+  const [allProducts] = useAllProducts(false);
   const [mainCategories] = useMainCategories();
   const [categories] = useCategories();
   const [subCategories] = useSubCategories();
-  const [found, setFound] = useState(null);
 
   const q = params.get("q") || "";
   const sort = params.get("sort") || "";
@@ -42,14 +38,16 @@ export default function Products() {
     setParams(next, { replace: true });
   };
 
-  useEffect(() => {
-    if (!q.trim()) return setFound(null);
-    const t = setTimeout(() => axiosPublic.get(`/search/${encodeURIComponent(q.trim())}`).then((r) => setFound(r.data || [])), 300);
-    return () => clearTimeout(t);
-  }, [q, axiosPublic]);
+  // searched here, from the full product list, so results keep their price and stock
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (p) => {
+    const text = [p.name, p.productGroupName, p.mainCategory, p.category, p.subCategory].join(" ").toLowerCase();
+    return words.every((w) => text.includes(w));
+  };
 
-  let list = (found ?? allProducts).filter(
+  let list = allProducts.filter(
     (p) =>
+      matches(p) &&
       (!main || p.mainCategory === main.name) &&
       (!cat || p.category === cat.name) &&
       (!sub || p.subCategory === sub.name) &&
