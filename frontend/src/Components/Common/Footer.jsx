@@ -4,7 +4,7 @@ import InstallApp from "./InstallApp";
 
 export default function Footer() {
   return (
-    <footer className="bg-ink pb-[calc(6rem+env(safe-area-inset-bottom))] pt-10 text-white/75 lg:pb-10">
+    <footer className="bg-night pb-[calc(6rem+env(safe-area-inset-bottom))] pt-10 text-white/75 lg:pb-10">
       <div className="wrap grid gap-8 md:grid-cols-3">
         <div>
           <p className="font-display text-2xl font-extrabold uppercase text-white">All About <span className="text-coral">Craft BD</span></p>

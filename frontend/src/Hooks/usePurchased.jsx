@@ -2,6 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import useAuth from "./useAuth";
 import useAxiosPublic from "./useAxiosPublic";
 
+/** How many orders are still on their way to someone: what the Orders badges count. */
+export const notDelivered = (orders) => (orders || []).filter((o) => o.status !== "delivered" && !o.returnedAt).length;
+
 const usePurchased = () => { 
     const axiosPublic = useAxiosPublic()
     const {user} = useAuth()

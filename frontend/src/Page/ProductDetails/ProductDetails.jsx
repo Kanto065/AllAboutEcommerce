@@ -172,7 +172,7 @@ export default function ProductDetails() {
             <h1 className="text-2xl font-extrabold leading-tight md:text-4xl">{current.name}</h1>
             <div className="flex shrink-0 gap-2">
               <Wish id={current._id} />
-              <button type="button" onClick={share} aria-label="Share" className="grid h-11 w-11 place-items-center rounded-full bg-white text-xl shadow-card"><IoShareSocialOutline /></button>
+              <button type="button" onClick={share} aria-label="Share" className="grid h-11 w-11 place-items-center rounded-full bg-surface text-xl shadow-card"><IoShareSocialOutline /></button>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -206,10 +206,10 @@ export default function ProductDetails() {
                 {shown.map((v) => {
                   const left = Number(v.quantity) || 0;
                   return (
-                    <li key={v._id} aria-current={v._id === current._id ? "true" : undefined} className={`flex min-w-0 flex-col gap-1 rounded-2xl border-2 bg-white p-1 ${picked[v._id] > 0 ? "border-wine" : "border-transparent shadow-card"} ${v._id === current._id ? "ring-2 ring-resin" : ""}`}>
+                    <li key={v._id} aria-current={v._id === current._id ? "true" : undefined} className={`flex min-w-0 flex-col gap-1 rounded-2xl border-2 bg-surface p-1 ${picked[v._id] > 0 ? "border-wine" : "border-transparent shadow-card"} ${v._id === current._id ? "ring-2 ring-resin" : ""}`}>
                       <button type="button" onClick={() => view(v)} aria-label={`See ${label(v)} full screen`} className={`relative block w-full ${left < 1 ? "opacity-45" : ""}`}>
                         <img src={thumb(v.images?.[0])} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
-                        <MdZoomIn aria-hidden="true" className="absolute bottom-1 right-1 h-7 w-7 rounded-full bg-white/85 p-1" />
+                        <MdZoomIn aria-hidden="true" className="absolute bottom-1 right-1 h-7 w-7 rounded-full bg-surface/85 p-1" />
                       </button>
                       <p className="line-clamp-2 break-words px-0.5 text-sm font-semibold leading-tight">{label(v)}</p>
                       <p className="mt-auto px-0.5 text-sm">
@@ -236,7 +236,7 @@ export default function ProductDetails() {
             <Viewer slides={slides} at={Math.min(at, slides.length - 1)} onAt={swiped} onClose={() => setFull(false)} label={many ? label : (v) => v.name} picked={picked} onPick={many ? setQty : undefined} />
           )}
 
-          <div className="buy-bar fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[190] flex gap-2 border-t border-ink/10 bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+          <div className="buy-bar fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[190] flex gap-2 border-t border-ink/10 bg-surface p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
             {many && away && (
               <button type="button" onClick={() => view(current)} aria-label={`Chosen: ${label(current)}, see full screen`} className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border-2 border-resin lg:hidden">
                 <img key={current._id} src={thumb(current.images?.[0])} alt="" className="buy-thumb h-full w-full object-cover" />

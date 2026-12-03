@@ -39,7 +39,7 @@ export default function SingleOrder({ items, className = "" }) {
 
   return (
     <>
-      <button type="button" onClick={start} className={`btn border-2 border-wine bg-white text-wine hover:bg-wine-tint ${className}`}>Buy now</button>
+      <button type="button" onClick={start} className={`btn border-2 border-wine bg-surface text-wine hover:bg-wine-tint ${className}`}>Buy now</button>
       {open && <Checkout lines={items.map((i) => ({ ...i, key: i.productId }))} onSubmit={place} onClose={() => setOpen(false)} />}
     </>
   );

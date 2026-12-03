@@ -14,7 +14,7 @@ import useMainCategories from "../../Hooks/useMainCategories";
 import useCategories from "../../Hooks/useCategories";
 import useSubCategories from "../../Hooks/useSubCategories";
 import useCart from "../../Hooks/useCart";
-import usePurchased from "../../Hooks/usePurchased";
+import usePurchased, { notDelivered } from "../../Hooks/usePurchased";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import useWish from "../../Hooks/useWish";
 import useManager, { A } from "../../Hooks/useManager";
@@ -104,7 +104,7 @@ const Navbar = () => {
       ]
     : [
         { to: "/", label: "Home", icon: <FaHome /> },
-        { to: "/dashboard/purchase", label: "Orders", icon: <MdLocalShipping />, count: purchased?.length },
+        { to: "/dashboard/purchase", label: "Orders", icon: <MdLocalShipping />, count: notDelivered(purchased) },
         { to: "/dashboard/cart", label: "Cart", icon: <MdOutlineShoppingBag />, count: cart?.length },
         profileTab,
       ];
@@ -123,9 +123,9 @@ const Navbar = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-[200] border-b border-ink/10 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="sticky top-0 z-[200] border-b border-ink/10 bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         {admin && !manager && (
-          <Link to={A} className="flex min-h-11 items-center justify-center gap-2 bg-ink px-4 text-sm font-bold text-white"><MdArrowBack aria-hidden="true" /> Back to manager</Link>
+          <Link to={A} className="flex min-h-11 items-center justify-center gap-2 bg-ink px-4 text-sm font-bold text-surface"><MdArrowBack aria-hidden="true" /> Back to manager</Link>
         )}
         {manager && (
           <div className="wrap flex h-16 items-center gap-2">
@@ -263,7 +263,7 @@ const Navbar = () => {
         </Dialog>
       )}
 
-      <nav aria-label="App" className="tab-bar fixed inset-x-0 bottom-0 z-[200] border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="App" className="tab-bar fixed inset-x-0 bottom-0 z-[200] border-t border-ink/10 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="grid grid-cols-4">
           {tabs.map((t) => {
             const active = t === activeTab;

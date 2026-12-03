@@ -107,7 +107,7 @@ export default function Cart() {
             </div>
             {/* phones: the total and the next step stay under the thumb */}
             <div className="flex-1" />
-            <div className="buy-bar cart-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[150] -mx-4 -mb-3 mt-4 flex items-center gap-3 border-t border-ink/10 bg-white px-4 py-3 shadow-[0_-6px_16px_rgb(28_36_64/.08)] lg:hidden">
+            <div className="buy-bar cart-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[150] -mx-4 -mb-3 mt-4 flex items-center gap-3 border-t border-ink/10 bg-surface px-4 py-3 shadow-[0_-6px_16px_rgb(28_36_64/.08)] lg:hidden">
               <p className="min-w-0 flex-1 leading-tight">
                 <span className="block font-display text-2xl font-bold tabular-nums">{money(subtotal)}</span>
                 <span className={`block text-xs ${blocked ? "font-semibold text-red-700" : "text-ink/60"}`}>{blocked || "plus delivery"}</span>

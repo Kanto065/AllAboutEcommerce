@@ -44,7 +44,7 @@ export const Spinner = () => (
 );
 
 export function Stepper({ value, min = 0, max = 99, onChange, label = "Quantity", className = "" }) {
-  const btn = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg hover:bg-white disabled:opacity-30";
+  const btn = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg hover:bg-surface disabled:opacity-30";
   const removes = min === 0 && value === 1; // one more "less" takes the item away, so say so
   return (
     <div className={`inline-flex items-center rounded-full bg-mist ${className}`} role="group" aria-label={label}>
@@ -84,7 +84,7 @@ export const StatusBadge = ({ status }) => (
 
 export const Chip = ({ active, children, ...props }) => (
   <button type="button" aria-pressed={active} {...props}
-    className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition ${active ? "bg-ink text-white" : "border border-ink/10 bg-white hover:border-wine hover:text-wine"}`}>
+    className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition ${active ? "bg-ink text-surface" : "border border-ink/10 bg-surface hover:border-wine hover:text-wine"}`}>
     {children}
   </button>
 );

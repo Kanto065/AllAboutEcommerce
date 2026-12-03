@@ -3,8 +3,31 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme colours as "red green blue", used by tailwind.config.js. The invoice is paper: it stays light in both themes. */
+:root, .inv {
+  color-scheme: light;
+  --surface: 255 255 255; --page: 249 244 246; --mist: 238 240 245; --ink: 28 36 64; --night: 28 36 64; --line: 229 231 235;
+  --wine: 125 34 73; --wine-dark: 97 24 56; --wine-text: 125 34 73; --wine-tint: 243 224 232; --coral-tint: 253 240 236;
+  --resin-text: 21 87 168; --resin-strong: 15 63 124; --resin-tint: 234 242 251;
+  --red-50: 254 242 242; --red-100: 254 226 226; --red-200: 254 202 202; --red-300: 252 165 165; --red-600: 220 38 38; --red-700: 185 28 28; --red-800: 153 27 27;
+  --amber-50: 255 251 235; --amber-100: 254 243 199; --amber-800: 146 64 14; --amber-900: 120 53 15;
+  --emerald-50: 236 253 245; --emerald-100: 209 250 229; --emerald-700: 4 120 87; --emerald-800: 6 95 70;
+  --shadow-card: 0 1px 2px rgb(28 36 64 / .06), 0 6px 20px -12px rgb(28 36 64 / .18);
+}
+/* data-theme is set before the first paint by the script in index.html */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: 31 24 28; --page: 21 16 19; --mist: 44 35 40; --ink: 238 232 236; --night: 12 8 11; --line: 62 51 58;
+  --wine: 162 55 99; --wine-dark: 138 43 82; --wine-text: 240 160 194; --wine-tint: 62 32 47; --coral-tint: 58 37 33;
+  --resin-text: 140 188 245; --resin-strong: 180 210 250; --resin-tint: 23 40 62;
+  --red-50: 58 25 29; --red-100: 76 29 34; --red-200: 127 54 58; --red-300: 150 62 66; --red-600: 255 138 138; --red-700: 255 163 163; --red-800: 255 186 186;
+  --amber-50: 49 37 15; --amber-100: 70 50 14; --amber-800: 251 210 122; --amber-900: 253 228 166;
+  --emerald-50: 15 42 32; --emerald-100: 17 56 42; --emerald-700: 110 231 183; --emerald-800: 167 243 208;
+  --shadow-card: 0 0 0 1px rgb(255 235 244 / .09), 0 8px 22px -12px rgb(0 0 0 / .7);
+}
+
 @layer base {
-  body { @apply bg-mist font-sans text-ink antialiased accent-wine; }
+  body { @apply bg-page font-sans text-ink antialiased accent-wine; }
   h1, h2 { @apply font-display; }
   html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   a, button, label, select { touch-action: manipulation; }
@@ -17,31 +40,31 @@
 @layer components {
   .wrap { @apply mx-auto w-full max-w-[1280px] px-[max(1rem,env(safe-area-inset-left))] md:px-[max(1.5rem,env(safe-area-inset-left))]; }
   .section-title { @apply font-display text-2xl font-bold md:text-4xl; }
-  .card { @apply rounded-2xl bg-white shadow-card; }
+  .card { @apply rounded-2xl bg-surface shadow-card; }
   .label { @apply mb-1 block text-sm font-semibold; }
-  .field { @apply min-h-11 w-full rounded-xl border border-ink/15 bg-white px-3 text-base outline-none transition focus:border-wine focus:ring-2 focus:ring-wine/20; }
+  .field { @apply min-h-11 w-full rounded-xl border border-ink/15 bg-surface px-3 text-base outline-none transition focus:border-wine focus:ring-2 focus:ring-wine/20; }
   /* dialogs (Components/Dialog.jsx): bottom sheet on phones, centred box on larger screens.
      Their margins are important: a dialog written inside a space-y-* list would otherwise inherit that gap. */
-  .sheet { @apply fixed mx-auto !mb-0 !mt-auto max-h-[92dvh] w-full max-w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-ink md:!my-auto md:max-w-lg md:rounded-3xl; }
+  .sheet { @apply fixed mx-auto !mb-0 !mt-auto max-h-[92dvh] w-full max-w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-surface text-ink md:!my-auto md:max-w-lg md:rounded-3xl; }
   .sheet > .dialog-body { @apply p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]; }
-  .drawer { @apply fixed !m-0 h-full max-h-full w-[85%] max-w-80 overflow-y-auto overscroll-contain bg-white text-ink; }
+  .drawer { @apply fixed !m-0 h-full max-h-full w-[85%] max-w-80 overflow-y-auto overscroll-contain bg-surface text-ink; }
   .drawer > .dialog-body { @apply pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]; }
   .drawer[open] { animation: drawer-in .25s ease-out; }
-  .search-box { @apply fixed mx-auto !mb-auto !mt-[calc(1rem+env(safe-area-inset-top))] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-3xl bg-white text-ink md:!mt-16; }
+  .search-box { @apply fixed mx-auto !mb-auto !mt-[calc(1rem+env(safe-area-inset-top))] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-3xl bg-surface text-ink md:!mt-16; }
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition active:scale-95; }
   .btn-wine { @apply btn bg-wine text-white hover:bg-wine-dark; }
-  .btn-line { @apply btn border border-ink/15 bg-white text-ink hover:border-wine hover:text-wine; }
+  .btn-line { @apply btn border border-ink/15 bg-surface text-ink hover:border-wine hover:text-wine; }
   .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
   .btn:disabled, .btn-wine:disabled, .btn-line:disabled, .btn-danger:disabled { @apply cursor-not-allowed opacity-50; }
   .icon-btn { @apply grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-wine-tint hover:text-wine; }
   /* admin photo pickers */
-  .photo-x { @apply absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-white/95 text-xl text-red-600 shadow-card hover:bg-red-50; }
+  .photo-x { @apply absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-surface/95 text-xl text-red-600 shadow-card hover:bg-red-50; }
   .drop { @apply relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink/15 p-4 text-center text-sm text-ink/60 hover:border-wine hover:bg-wine-tint focus-within:border-wine focus-within:ring-2 focus-within:ring-wine/20; }
 }
 
 .no-bar { scrollbar-width: none; overscroll-behavior-x: contain; }
 .no-bar::-webkit-scrollbar { display: none; }
-.swiper-pagination-bullet-active { background: #7d2249 !important; }
+.swiper-pagination-bullet-active { background: rgb(var(--wine-text)) !important; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -60,7 +83,7 @@ html:has(dialog[open]) { overflow: hidden; }
 /* Admin forms and tables that share one look without each page styling it. */
 .admin input:not([type="checkbox"]):not([type="radio"]):not([type="search"]),
 .admin select,
-.admin textarea { @apply min-h-11 rounded-xl border border-ink/15 bg-white px-3 text-base; }
+.admin textarea { @apply min-h-11 rounded-xl border border-ink/15 bg-surface px-3 text-base; }
 .admin h1, .admin h2, .admin h3 { @apply font-display; }
 .admin button { @apply min-h-11; }
 /* the rich text editor brings its own compact toolbar */
@@ -131,3 +154,18 @@ html:has(dialog[open]) { overflow: hidden; }
 .buy-thumb { animation: thumb-in .25s ease-out; }
 @keyframes thumb-in { from { transform: translateY(70%); opacity: 0; } }
 @media (hover: none) { summary:active { opacity: .7; } }
+
+/* dark theme: what colour variables alone cannot reach */
+:root[data-theme="dark"] :is(.sheet, .drawer, .search-box)::backdrop { background: rgb(0 0 0 / .65); }
+:root[data-theme="dark"] :is(.sheet, .drawer, .search-box) { box-shadow: var(--shadow-card); }
+:root[data-theme="dark"] .swiper-pagination-bullet { background: rgb(var(--ink)); }
+:root[data-theme="dark"] .app-toast { background: rgb(var(--mist)) !important; color: rgb(var(--ink)) !important; box-shadow: var(--shadow-card) !important; }
+/* the logo was drawn for white paper: its navy leaves keep a white disc behind them */
+img[src="/icons/mark.png"] { border-radius: 50%; } /* its file has a white square behind it */
+:root[data-theme="dark"] :is(.mark, img[src$="/logo.png"]) { border-radius: 50%; background: #fff; }
+/* colours pasted into a description were chosen for a white page */
+:root[data-theme="dark"] :is(.rich, .jodit-wysiwyg) :is([style], font) { color: inherit !important; background-color: transparent !important; }
+:root[data-theme="dark"] :is(.jodit-container, .jodit-workplace, .jodit-wysiwyg, .jodit-toolbar__box, .jodit-toolbar-editor-collection, .jodit-add-new-line, .jodit-status-bar, .jodit-popup__content, .jodit-dialog__panel, .jodit-ui-group) { background: rgb(var(--surface)) !important; color: rgb(var(--ink)) !important; border-color: rgb(var(--line)) !important; }
+:root[data-theme="dark"] :is(.jodit-toolbar-button, .jodit-toolbar-button__button, .jodit-toolbar-button__trigger, .jodit-popup, .jodit-status-bar a, .jodit-status-bar span) { color: rgb(var(--ink)) !important; }
+:root[data-theme="dark"] :is(.jodit-icon, .jodit-toolbar-button__trigger svg) { fill: rgb(var(--ink)); stroke: rgb(var(--ink)); }
+:root[data-theme="dark"] .jodit-toolbar-button__button:hover:not([disabled]) { background: rgb(var(--mist)) !important; }

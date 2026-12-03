@@ -25,7 +25,7 @@ export function OrderThumb({ items }) {
   return (
     <span className="relative shrink-0 self-start">
       <Photo src={items[0]?.images?.[0]} className="h-16 w-16 rounded-xl" />
-      {items.length > 1 && <span className="absolute -bottom-1 -right-1 rounded-full bg-ink px-2 text-xs font-bold text-white ring-2 ring-white">+{items.length - 1}</span>}
+      {items.length > 1 && <span className="absolute -bottom-1 -right-1 rounded-full bg-ink px-2 text-xs font-bold text-surface ring-2 ring-surface">+{items.length - 1}</span>}
     </span>
   );
 }

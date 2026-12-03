@@ -65,7 +65,7 @@ export function useLeaveGuard(dirty, text = "Your changes will be lost.") {
 /** The save button that stays on screen: above the tab bar on phones, at the foot of the window on desktop. */
 export function SaveBar({ status, error, saving, disabled, label = "Save" }) {
   return (
-    <div className="buy-bar save-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[150] space-y-2 rounded-2xl bg-white p-3 shadow-card ring-1 ring-ink/10 lg:bottom-3">
+    <div className="buy-bar save-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[150] space-y-2 rounded-2xl bg-surface p-3 shadow-card ring-1 ring-ink/10 lg:bottom-3">
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
       <div className="flex items-center gap-3">
         <p className="min-w-0 flex-1 text-sm text-ink/60" aria-live="polite">{status}</p>
@@ -90,7 +90,7 @@ export function Num({ label, value, onChange, mode = "numeric" }) {
 export function StockField({ value, onChange, of }) {
   const qty = Number(value) || 0;
   const suffix = of ? ` of ${of}` : "";
-  const step = "grid h-14 w-14 shrink-0 select-none place-items-center rounded-full bg-white text-2xl shadow-card active:scale-90 disabled:opacity-30";
+  const step = "grid h-14 w-14 shrink-0 select-none place-items-center rounded-full bg-surface text-2xl shadow-card active:scale-90 disabled:opacity-30";
   return (
     <div className="flex w-fit items-center gap-1 rounded-full bg-mist p-1" role="group" aria-label={`Stock${suffix}`}>
       <button type="button" className={step} aria-label="One less in stock" disabled={qty <= 0} onClick={() => onChange(String(qty - 1))}><IoMdRemove /></button>
@@ -106,8 +106,8 @@ export function Photos({ images, onChange, onPick }) {
       {images.map((src, i) => (
         <div key={src} className="relative aspect-square">
           <img src={thumb(src)} alt={`Photo ${i + 1}`} className="h-full w-full rounded-xl object-cover" />
-          {i === 0 ? <span className="absolute bottom-1 left-1 rounded-full bg-ink/75 px-2 text-xs font-bold text-white">Main</span>
-            : <button type="button" className="absolute inset-x-1 bottom-1 min-h-11 rounded-lg bg-white/95 text-xs font-bold shadow-card" onClick={() => onChange([src, ...images.filter((x) => x !== src)])}>Make main</button>}
+          {i === 0 ? <span className="absolute bottom-1 left-1 rounded-full bg-night/75 px-2 text-xs font-bold text-white">Main</span>
+            : <button type="button" className="absolute inset-x-1 bottom-1 min-h-11 rounded-lg bg-surface/95 text-xs font-bold shadow-card" onClick={() => onChange([src, ...images.filter((x) => x !== src)])}>Make main</button>}
           <button type="button" className="photo-x" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(images.filter((x) => x !== src))}><IoMdClose /></button>
         </div>
       ))}

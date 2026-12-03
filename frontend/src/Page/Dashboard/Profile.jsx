@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { IoPersonCircle } from "react-icons/io5";
 import { MdChevronRight, MdLogout } from "react-icons/md";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
+import Appearance from "../../Components/Appearance";
 import InstallApp from "../../Components/Common/InstallApp";
 import { PageHead } from "../../Components/ui";
 
@@ -38,6 +39,8 @@ export default function Profile() {
           ))}
         </dl>
       </section>
+
+      <Appearance className="mt-4" />
 
       <nav aria-label="Account menu" className="mt-4 space-y-4 lg:hidden">
         {hub.map(([title, items]) => (

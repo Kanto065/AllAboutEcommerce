@@ -28,7 +28,7 @@ export default function Wish({ id }) {
 
   return (
     <button type="button" onClick={toggle} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
-      className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-wine shadow-card transition active:scale-90">
+      className="grid h-11 w-11 place-items-center rounded-full bg-surface/95 text-wine shadow-card transition active:scale-90">
       {saved ? <MdOutlineFavorite size={22} /> : <MdFavoriteBorder size={22} />}
     </button>
   );

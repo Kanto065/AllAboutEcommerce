@@ -100,7 +100,7 @@ export default function Dialog({ title, label = title, className = "sheet", onCl
         {/* the title bar stays put while a long sheet scrolls */}
         {title && (
           <div onTouchStart={start} onTouchMove={drag} onTouchEnd={drop} onTouchCancel={drop}
-            className="sticky top-0 z-10 -mx-5 -mt-5 mb-1 flex touch-none items-start justify-between gap-3 bg-white px-5 pb-2 pt-5">
+            className="sticky top-0 z-10 -mx-5 -mt-5 mb-1 flex touch-none items-start justify-between gap-3 bg-surface px-5 pb-2 pt-5">
             <span aria-hidden="true" className="absolute left-1/2 top-2 h-1.5 w-12 -translate-x-1/2 rounded-full bg-ink/15 md:hidden" />
             <h2 className="min-w-0 break-words font-display text-2xl font-bold leading-tight">{title}</h2>
             <button type="button" onClick={close} aria-label="Close" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-4xl hover:bg-mist"><IoIosClose /></button>
@@ -109,7 +109,7 @@ export default function Dialog({ title, label = title, className = "sheet", onCl
         {children}
       </div>
       {/* the page's toasts sit behind an open dialog, so show them inside it too */}
-      <Toaster position="top-center" containerStyle={{ top: "calc(80px + env(safe-area-inset-top))", zIndex: 400 }} />
+      <Toaster position="top-center" toastOptions={{ className: "app-toast" }} containerStyle={{ top: "calc(80px + env(safe-area-inset-top))", zIndex: 400 }} />
     </dialog>
   );
 }

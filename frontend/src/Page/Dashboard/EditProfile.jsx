@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { IoPersonCircle } from "react-icons/io5";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
 import useAxiosPublic, { uploadPhoto } from "../../Hooks/useAxiosPublic";
+import Appearance from "../../Components/Appearance";
 import PhotoPick from "../../Components/PhotoPick";
 import { SaveBar, picked, useLeaveGuard } from "../../Components/forms";
 import { PageHead, Spinner } from "../../Components/ui";
@@ -76,6 +77,7 @@ function Form({ me, refetch }) {
         </label>
         <p className="text-sm text-ink/60">Signed in as <b className="break-all">{me.email}</b></p>
       </section>
+      {me.role === "admin" && <Appearance />} {/* a manager's profile page is this one */}
       <SaveBar status={dirty ? "Not saved yet" : "No changes"} error={error} saving={saving} disabled={!dirty} />
     </form>
   );

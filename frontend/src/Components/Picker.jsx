@@ -43,7 +43,7 @@ export function PickerSheet({ title, note, items, selected, photos = true, confi
         {found.length > SHOWN && <li className="py-3 text-center text-sm text-ink/60">{found.length - SHOWN} more. Search to find them.</li>}
       </ul>
       {confirm && (
-        <div className="sticky bottom-0 -mx-5 -mb-5 border-t border-ink/10 bg-white px-5 py-3">
+        <div className="sticky bottom-0 -mx-5 -mb-5 border-t border-ink/10 bg-surface px-5 py-3">
           <button type="button" className="btn-wine w-full" disabled={!ticked.length} onClick={() => onPick(ticked)}>{confirm(ticked.length)}</button>
         </div>
       )}

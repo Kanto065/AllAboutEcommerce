@@ -259,7 +259,7 @@ function Row({ row, problem, patch, onCopy, onRemove, onPhotos }) {
       <div className="flex gap-3">
         <button type="button" onClick={() => onPhotos(row.key)} aria-label={`Photos of ${name}`} className="relative h-24 w-24 shrink-0 self-start overflow-hidden rounded-xl bg-mist">
           {row.images[0] ? <img src={thumb(row.images[0])} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="text-sm">No photo</span>}
-          <span className="absolute inset-x-0 bottom-0 bg-ink/70 text-xs font-semibold text-white">{row.images.length === 1 ? "1 photo" : `${row.images.length} photos`}</span>
+          <span className="absolute inset-x-0 bottom-0 bg-night/70 text-xs font-semibold text-white">{row.images.length === 1 ? "1 photo" : `${row.images.length} photos`}</span>
         </button>
         <div className="min-w-0 flex-1 space-y-2">
           <label className="block"><span className="label">Name{!row.id && <span className="ml-2 rounded-full bg-resin-tint px-2 text-xs text-resin-dark">{row.moveIn ? "moving in" : "new"}</span>}</span>

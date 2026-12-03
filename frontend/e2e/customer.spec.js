@@ -1,4 +1,4 @@
-import { ALICE, alive, expect, productNamed, resetShop, test } from "./test.js";
+import { ADMIN, ALICE, alive, api, expect, productNamed, resetShop, test } from "./test.js";
 
 test.describe.configure({ mode: "serial" }); // one shopper, one story: each step builds on the last
 test.beforeAll(async ({ request }) => resetShop(request));
@@ -175,4 +175,17 @@ test.describe("an email with a + in it", () => {
     await page.getByRole("button", { name: "View cart" }).click();
     await expect(line(page, "UV Resin")).toBeVisible();
   });
+});
+
+test("a delivered order says thanks, and leads to the product's reviews", async ({ page, request }) => {
+  await resetShop(request);
+  const gold = await productNamed(request, "Gold Leaf");
+  await api(request, "POST", "/singleOrder/" + ALICE, ALICE, { name: "Alice", phone: "01712345678", address: "House 1, Road 2, Dhaka", deliveryFee: 80, items: [{ productId: gold._id, orderedQuantity: 1 }] });
+  const [order] = await api(request, "GET", "/orders/" + ADMIN, ADMIN);
+  for (const status of ["confirmed", "on the way", "delivered"]) await api(request, "PATCH", "/updateorder/" + order._id, ADMIN, { status });
+  await page.goto("/dashboard/purchase");
+  await expect(page.locator("a[href='/dashboard/purchase']:visible").first()).toHaveText(/^[^0-9]*$/); // delivered: nothing left to count
+  await page.getByRole("link", { name: "Say thanks!" }).click();
+  await expect(page).toHaveURL(/#reviews$/);
+  await expect(page.getByRole("heading", { name: "Reviews" })).toBeInViewport();
 });

@@ -10,7 +10,7 @@ export default function AuthCard({ title, sub, children }) {
   return (
     <main className="auth mx-auto min-h-[70svh] w-full max-w-md px-5 py-6 md:py-12">
       <Helmet><title>{`All About Craft BD | ${title}`}</title></Helmet>
-      <div className="space-y-5 md:rounded-3xl md:bg-white md:p-8 md:shadow-card">
+      <div className="space-y-5 md:rounded-3xl md:bg-surface md:p-8 md:shadow-card">
         <header className="flex items-center gap-3">
           <img src="/icons/mark.png" alt="" className="h-14 w-14 shrink-0" />
           <div>

@@ -12,6 +12,25 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500..800&amp;family=Hind+Siliguri:wght@400;500;600;700&amp;display=swap" />
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      // Appearance (System, Light, Dark), kept on this device. Runs before the first paint, so the wrong theme never flashes.
+      (function () {
+        var dark = matchMedia("(prefers-color-scheme: dark)"), choice = null;
+        try { choice = localStorage.getItem("appearance"); } catch (e) { /* storage blocked: follow the system */ }
+        function paint() {
+          var on = choice === "dark" || (choice !== "light" && dark.matches);
+          document.documentElement.dataset.theme = on ? "dark" : "light";
+          document.querySelector('meta[name="theme-color"]').content = on ? "#1f181c" : "#ffffff";
+        }
+        window.appearance = {
+          get: function () { return choice === "light" || choice === "dark" ? choice : "system"; },
+          set: function (next) { choice = next; try { localStorage.setItem("appearance", next); } catch (e) { /* lasts until reload */ } paint(); },
+        };
+        dark.addEventListener("change", paint);
+        addEventListener("storage", function (e) { if (e.key === "appearance") { choice = e.newValue; paint(); } });
+        paint();
+      })();
+    </script>
     <meta name="description" content="Art resin, molds, pigments and dry flowers from All About Craft BD, Dhaka." />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>All About Craft BD</title>

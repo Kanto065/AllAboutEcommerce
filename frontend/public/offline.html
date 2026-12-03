@@ -7,5 +7,13 @@
 <h1 style="margin:0">You are offline</h1>
 <p style="margin:0">Check your internet connection, then try again.</p>
 <button onclick="location.reload()" style="min-height:44px;padding:0 28px;border:0;border-radius:99px;background:#7d2249;color:#fff;font-weight:600">Try again</button>
+<script>
+  var choice; try { choice = localStorage.getItem("appearance"); } catch (e) {}
+  if (choice === "dark" || (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+    document.documentElement.style.colorScheme = "dark";
+    document.body.style.background = "#151013"; document.body.style.color = "#eee8ec";
+    document.querySelector("img").style.borderRadius = "50%";
+  }
+</script>
 </body>
 </html>

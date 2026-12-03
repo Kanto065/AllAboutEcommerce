@@ -338,14 +338,12 @@ describe("order handling", () => {
     assert.equal((await setStatus(order._id, "pending")).status, 409);
   });
 
-  it("lets a customer only confirm that their own parcel arrived", async () => {
+  it("never lets a customer change an order's status", async () => {
     const { order } = await place();
-    assert.equal((await setStatus(order._id, "delivered", ALICE)).status, 403);
     await setStatus(order._id, "confirmed");
     await setStatus(order._id, "on the way");
     assert.equal((await setStatus(order._id, "delivered", BOB)).status, 403);
-    assert.equal((await setStatus(order._id, "confirmed", ALICE)).status, 403);
-    assert.equal((await setStatus(order._id, "delivered", ALICE)).status, 200);
+    assert.equal((await setStatus(order._id, "delivered", ALICE)).status, 403);
   });
 
   it("shows each order in the right list", async () => {

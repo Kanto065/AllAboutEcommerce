@@ -47,9 +47,9 @@ export default function Categories({ level }) {
       <Helmet><title>{`All About Craft BD | ${title}`}</title></Helmet>
       <PageHead title={title} sub={`${items.length} in total`}>{add("max-lg:hidden")}</PageHead>
       <div className="mb-4 space-y-2">
-        <nav aria-label="Category level" className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-card sm:max-w-md">
+        <nav aria-label="Category level" className="grid grid-cols-3 gap-1 rounded-full bg-surface p-1 shadow-card sm:max-w-md">
           {Object.entries(LEVELS).map(([key, l]) => (
-            <NavLink key={key} to={`${A}/${l.path}`} replace className={({ isActive }) => `grid min-h-11 place-items-center rounded-full text-sm font-semibold ${isActive ? "bg-ink text-white" : "hover:text-wine"}`}>{l.tab}</NavLink>
+            <NavLink key={key} to={`${A}/${l.path}`} replace className={({ isActive }) => `grid min-h-11 place-items-center rounded-full text-sm font-semibold ${isActive ? "bg-ink text-surface" : "hover:text-wine"}`}>{l.tab}</NavLink>
           ))}
         </nav>
         {items.length > 6 && (

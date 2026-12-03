@@ -40,7 +40,7 @@ export default function Product({ product }) {
             </Link>
           ))}
         </div>
-        {photos.length > 1 && <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-ink/75 px-2 text-xs font-bold tabular-nums text-white">{at + 1}/{photos.length}</span>}
+        {photos.length > 1 && <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-night/75 px-2 text-xs font-bold tabular-nums text-white">{at + 1}/{photos.length}</span>}
         {product?.discount > 0 && <span className="absolute left-2 top-2 rounded-full bg-wine px-2.5 py-0.5 text-xs font-bold text-white">{product.discount}% off</span>}
         <div className="absolute right-2 top-2"><Wish id={current?.id || product?._id} /></div>
       </div>

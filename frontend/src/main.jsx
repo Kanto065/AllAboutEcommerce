@@ -36,9 +36,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <QueryClientProvider client={queryClient}>
       <HelmetProvider>
         <AuthProvider>
-          <div className='bg-white'>
+          <div className='bg-page'>
             <RouterProvider router={router} fallbackElement={<Spinner />} />
-            <Toaster position="top-center" containerStyle={{ top: "calc(80px + env(safe-area-inset-top))", zIndex: 400 }} />
+            <Toaster position="top-center" toastOptions={{ className: "app-toast" }} containerStyle={{ top: "calc(80px + env(safe-area-inset-top))", zIndex: 400 }} />
           </div>
         </AuthProvider>
       </HelmetProvider>

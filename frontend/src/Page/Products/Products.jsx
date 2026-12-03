@@ -101,7 +101,7 @@ export default function Products() {
         <Empty icon={<IoSearch />} title="No products found" text="Try another word or category, or ask us on Messenger." />
       )}
       <div className="pointer-events-none sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[150] flex justify-start md:hidden">
-        <button type="button" onClick={() => setSheet(true)} className="btn pointer-events-auto bg-ink text-white shadow-card">
+        <button type="button" onClick={() => setSheet(true)} className="btn pointer-events-auto bg-ink text-surface shadow-card">
           <IoOptionsOutline className="text-xl" /> Filter and sort{(sort || inStock) && <span className="h-2.5 w-2.5 rounded-full bg-coral" aria-label="on" />}
         </button>
       </div>

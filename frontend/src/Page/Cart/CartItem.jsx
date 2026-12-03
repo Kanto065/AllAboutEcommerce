@@ -82,7 +82,7 @@ export default function CartItem({ product, label, reload }) {
   return (
     <li className="relative touch-pan-y">
       <span aria-hidden="true" className="absolute inset-y-0 right-5 grid place-items-center font-bold text-white">Remove</span>
-      <div ref={row} {...swipe} className={`relative flex gap-3 p-3 transition-[translate] ${soldOut || short ? "bg-red-50" : "bg-white"} ${busy ? "opacity-60" : ""}`}>
+      <div ref={row} {...swipe} className={`relative flex gap-3 p-3 transition-[translate] ${soldOut || short ? "bg-red-50" : "bg-surface"} ${busy ? "opacity-60" : ""}`}>
         <Link to={url} className="shrink-0 self-start" aria-hidden="true" tabIndex={-1}>
           <Photo src={product.images?.[0]} className={`h-20 w-20 rounded-xl lg:h-24 lg:w-24 ${soldOut ? "grayscale" : ""}`} />
         </Link>

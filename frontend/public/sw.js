@@ -1,5 +1,5 @@
 // Offline support. API calls are never cached, so prices, stock and carts are always live.
-const SHELL = "shell-v1";
+const SHELL = "shell-v2";
 const MEDIA = "media-v1";
 const MEDIA_LIMIT = 200;
 

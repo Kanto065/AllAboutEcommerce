@@ -21,7 +21,7 @@ export default function Reviews({ productId }) {
   const axiosPublic = useAxiosPublic();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [reviews, setReviews] = useState([]);
   const [writing, setWriting] = useState(0); // the stars tapped to open the sheet
   const [all, setAll] = useState(false);
@@ -31,12 +31,15 @@ export default function Reviews({ productId }) {
     axiosPublic.get(`/reviews/${productId}`).then((r) => setReviews(r.data || []), () => {});
   }, [productId, axiosPublic]);
 
+  // a link to "#reviews" arrives before this section exists, so the browser cannot jump there by itself
+  useEffect(() => { if (hash === "#reviews") document.getElementById("reviews")?.scrollIntoView(); }, [hash, productId, reviews.length]);
+
   const average = reviews.length ? reviews.reduce((s, r) => s + Number(r.rating || 0), 0) / reviews.length : 0;
   const write = (stars) => (user ? setWriting(stars) : navigate("/login", { state: { from: pathname } }));
 
   return (
     <section aria-labelledby="reviews" className="space-y-3">
-      <h2 id="reviews" className="section-title">Reviews</h2>
+      <h2 id="reviews" className="section-title scroll-mt-24">Reviews</h2>
       <div className="card flex flex-wrap items-center justify-between gap-4 p-4">
         {reviews.length > 0 ? (
           <p className="flex items-center gap-3"><b className="font-display text-4xl">{average.toFixed(1)}</b><span><Stars value={average} /><span className="block text-sm text-ink/60">{reviews.length} {reviews.length === 1 ? "review" : "reviews"}</span></span></p>

@@ -622,19 +622,16 @@ const CLOSED = "This order was returned and its items are back in stock";
 // Orders only move forward, one step at a time.
 const NEXT: Record<OrderStatus, OrderStatus | null> = { pending: "confirmed", confirmed: "on the way", "on the way": "delivered", delivered: null };
 
-app.patch("/updateorder/:id", requireUser, async (req, res) => {
+app.patch("/updateorder/:id", requireAdmin, async (req, res) => {
   const { status, paid } = parse(schema.statusUpdate, req.body);
-  const admin = await isAdmin(req);
   res.send(await db.transaction(async (c) => {
     const order = await db.findById("orders", req.params.id, c, "FOR UPDATE");
-    const received = order?.email?.toLowerCase() === req.user!.email && order.status === "on the way" && status === "delivered" && order.courier?.event !== "returned";
-    if (!admin && !received) throw httpError(403, "Not allowed");
     if (!order) throw httpError(404, "Order not found");
     if (order.returnedAt) throw httpError(409, CLOSED);
     if (NEXT[order.status] !== status) throw httpError(409, `An order that is "${order.status}" cannot become "${status}"`);
     if (unresolved(order)) throw httpError(409, "Sort out the Pathao parcel of this order first");
     // an advance taken while confirming without the courier
-    const advance = admin && status === "confirmed" && !order.courier ? paid : undefined;
+    const advance = status === "confirmed" && !order.courier ? paid : undefined;
     if (advance) {
       const total = orderAmount(order, await db.find("parsesproducts", "doc->>'orderId' = $1", [order.orderId], "", c));
       if (!(advance <= total)) throw httpError(400, "paid: cannot be more than the order total");

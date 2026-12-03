@@ -68,7 +68,7 @@ export default function AllTopSells() {
             {shown.map((p, i) => (
               <li key={p.topId} aria-label={p.name} className="card relative flex flex-col overflow-hidden">
                 <Photo src={p.images?.[0]} className="aspect-square w-full" />
-                <span className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-ink/80 px-2 text-sm font-bold text-white">{i + 1}</span>
+                <span className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-night/80 px-2 text-sm font-bold text-white">{i + 1}</span>
                 <button type="button" onClick={() => remove(p)} aria-label={`Remove ${p.name}`} className="photo-x right-2 top-2 text-3xl"><IoIosClose /></button>
                 <Link to={`/products/${p._id}`} className="flex min-h-14 flex-1 flex-col justify-center p-2 hover:text-wine">
                   <span className="line-clamp-2 text-sm font-semibold leading-snug">{p.name}</span>

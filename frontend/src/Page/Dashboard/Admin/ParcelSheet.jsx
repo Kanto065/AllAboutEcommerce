@@ -130,7 +130,7 @@ function Form({ order, items, total, config, refetch }) {
       )}
       <Field label="Paid amount (advance)" error={errors.paid}><input {...input("paid", { type: "number", inputMode: "numeric", step: "1", min: "0", placeholder: "0", enterKeyHint: "done" })} /></Field>
       {error && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
-      <div className="sticky bottom-0 -mx-5 !mb-[calc(-1.25rem-env(safe-area-inset-bottom))] flex flex-col gap-2 border-t border-ink/10 bg-white px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:flex-row-reverse sm:flex-wrap">
+      <div className="sticky bottom-0 -mx-5 !mb-[calc(-1.25rem-env(safe-area-inset-bottom))] flex flex-col gap-2 border-t border-ink/10 bg-surface px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:flex-row-reverse sm:flex-wrap">
         <p className="flex w-full items-baseline justify-between gap-3 sm:order-last">
           <span className="font-semibold">Cash to collect</span>
           <output className="font-display text-2xl font-bold tabular-nums">{money(collect)}</output>
@@ -215,7 +215,7 @@ export function ParcelState({ order, total, refetch, onSend }) {
           <legend className="rounded-md bg-amber-100 px-2 text-xs font-extrabold tracking-widest text-amber-900">SIMULATION</legend>
           <p className="mb-2 text-sm text-amber-900">Pretend the courier reported this. Pathao is not told; the order and its timeline really change.</p>
           <div className="grid grid-cols-2 gap-2">
-            {COURIER_EVENTS.map(([event, label, , name]) => <button key={event} type="button" className="btn-line min-h-12 bg-white px-2 text-sm leading-tight" disabled={c.event === event} onClick={() => simulate(name, label)}>{label}</button>)}
+            {COURIER_EVENTS.map(([event, label, , name]) => <button key={event} type="button" className="btn-line min-h-12 bg-surface px-2 text-sm leading-tight" disabled={c.event === event} onClick={() => simulate(name, label)}>{label}</button>)}
           </div>
         </fieldset>
       )}

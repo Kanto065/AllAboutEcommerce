@@ -163,4 +163,5 @@ test("follows a parcel through simulated courier news, and puts a return back in
   await expect(page.getByRole("button", { name: "I received it" })).toHaveCount(0);
   await timeline.scrollIntoViewIfNeeded();
   await shot("shopper-timeline");
+  await expect(page.getByRole("link", { name: /Say thanks/ })).toHaveCount(0); // a returned parcel
 });

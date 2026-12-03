@@ -145,7 +145,7 @@ function Form({ me, lines, onSubmit }) {
 
       <Sums lines={lines} fee={fee} />
 
-      <div className="sticky bottom-0 -mx-5 !mb-[calc(-1.25rem-env(safe-area-inset-bottom))] border-t border-ink/10 bg-white px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+      <div className="sticky bottom-0 -mx-5 !mb-[calc(-1.25rem-env(safe-area-inset-bottom))] border-t border-ink/10 bg-surface px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
         <button type="submit" className="btn-wine w-full text-lg" disabled={busy}>
           {busy ? "Placing order..." : `Place order · ${money(subtotal + fee)}`}
         </button>

@@ -166,7 +166,7 @@ function Details({ order, busy, onClose, onAdvance, onBack, onDelete, refetch, o
         <section aria-label="Customer" className="space-y-3 rounded-2xl bg-mist p-3">
           <div className="flex items-start gap-2">
             <address className="min-w-0 flex-1 break-words not-italic"><b className="block">{order.name}</b>{order.phone}<span className="block text-sm text-ink/70">{order.address}</span></address>
-            <button type="button" onClick={copy} aria-label="Copy delivery details" className="icon-btn bg-white text-xl"><MdContentCopy /></button>
+            <button type="button" onClick={copy} aria-label="Copy delivery details" className="icon-btn bg-surface text-xl"><MdContentCopy /></button>
           </div>
           <Contact name={order.name} phone={order.phone} />
         </section>
@@ -178,7 +178,7 @@ function Details({ order, busy, onClose, onAdvance, onBack, onDelete, refetch, o
         {PREVIOUS[order.status] && !held(order) && !order.returnedAt && (
           <button type="button" className="btn-line w-full text-sm" disabled={busy} onClick={onBack}><MdUndo aria-hidden="true" className="text-xl" />Move back to {STATUS_LABEL[PREVIOUS[order.status]]}</button>
         )}
-        <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-ink/10 bg-white px-5 py-3">
+        <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-ink/10 bg-surface px-5 py-3">
           {order.status === "pending" && !order.courier && <button type="button" className="btn-line text-red-600" disabled={busy} onClick={onDelete}>Delete order</button>}
           {nextStep(order) && !held(order)
             ? <button type="button" className="btn-wine flex-1" disabled={busy} onClick={onAdvance}>{nextStep(order)[1]}</button>

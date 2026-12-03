@@ -12,7 +12,7 @@ import { thumb } from "../../img";
 const isVideo = (url) => /\.(mp4|webm|ogg|mov)$/i.test(url || "");
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const speed = () => (calm() ? 0 : 300);
-const arrow = "absolute top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-xl text-ink shadow-card disabled:opacity-0";
+const arrow = "absolute top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-surface/85 text-xl text-ink shadow-card disabled:opacity-0";
 
 // large pictures only for the photo in view and its neighbours; the rest stay small until swiped near
 function Media({ src, near, alt, ...rest }) {
@@ -47,7 +47,7 @@ function Arrows({ slides, at, onAt }) {
 }
 
 const Count = ({ slides, at, className = "" }) =>
-  slides.length > 1 && <p className={`rounded-full bg-ink/75 px-3 py-1 text-sm font-bold tabular-nums text-white ${className}`} data-testid="count">{at + 1} / {slides.length}</p>;
+  slides.length > 1 && <p className={`rounded-full bg-night/75 px-3 py-1 text-sm font-bold tabular-nums text-white ${className}`} data-testid="count">{at + 1} / {slides.length}</p>;
 
 export default function Gallery({ slides, at, onAt, onOpen }) {
   const strip = useRef(null);
@@ -70,13 +70,13 @@ export default function Gallery({ slides, at, onAt, onOpen }) {
         </Slides>
         <Arrows slides={slides} at={at} onAt={onAt} />
         <Count slides={slides} at={at} className="pointer-events-none absolute bottom-2 right-2 z-10" />
-        <MdZoomIn aria-hidden="true" className="pointer-events-none absolute bottom-2 left-2 z-10 h-9 w-9 rounded-full bg-white/85 p-1.5" />
+        <MdZoomIn aria-hidden="true" className="pointer-events-none absolute bottom-2 left-2 z-10 h-9 w-9 rounded-full bg-surface/85 p-1.5" />
       </div>
       {slides.length > 1 && (
         <div ref={strip} className="no-bar relative mt-3 flex gap-2 overflow-x-auto">
           {slides.map((slide, i) => (
             <button type="button" key={slide.key} onClick={() => onAt(i)} aria-label={`Photo ${i + 1}: ${slide.alt}`} aria-current={i === at}
-              className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white ${i === at ? "border-wine" : "border-transparent"}`}>
+              className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-surface ${i === at ? "border-wine" : "border-transparent"}`}>
               {isVideo(slide.src) ? <video src={slide.src} muted playsInline className="h-full w-full object-cover" /> : <img src={thumb(slide.src)} alt="" loading="lazy" className="h-full w-full object-cover" />}
             </button>
           ))}
@@ -126,7 +126,7 @@ export function Viewer({ slides, at, onAt, onClose, label, picked, onPick }) {
           </div>
           <Arrows slides={slides} at={at} onAt={onAt} />
         </div>
-        <div className="space-y-2 rounded-t-3xl bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-ink">
+        <div className="space-y-2 rounded-t-3xl bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-ink">
           <div className="flex items-baseline justify-between gap-3" aria-live="polite">
             <p className="min-w-0 break-words text-lg font-bold">{slide?.option ? label(slide.option) : slide?.alt}</p>
             {slide?.option && <p className="font-display text-2xl font-bold text-wine">{money(finalPrice(slide.option))}</p>}

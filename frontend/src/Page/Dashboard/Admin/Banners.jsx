@@ -31,8 +31,8 @@ export default function Banners() {
             <li key={b._id}>
               <button type="button" onClick={() => setOpen({ banner: b })} aria-label={`Change banner ${i + 1}`} className="card relative block w-full overflow-hidden transition hover:-translate-y-0.5">
                 <img src={b.image} alt="" className="aspect-[1.86/1] w-full bg-resin-tint object-contain" />
-                <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-3 py-1 text-xs font-bold text-white">{i + 1} of {banners.length}</span>
-                <span aria-hidden="true" className="absolute bottom-2 right-2 grid h-11 w-11 place-items-center rounded-full bg-white/95 text-xl shadow-card"><MdEdit /></span>
+                <span className="absolute left-2 top-2 rounded-full bg-night/80 px-3 py-1 text-xs font-bold text-white">{i + 1} of {banners.length}</span>
+                <span aria-hidden="true" className="absolute bottom-2 right-2 grid h-11 w-11 place-items-center rounded-full bg-surface/95 text-xl shadow-card"><MdEdit /></span>
               </button>
             </li>
           ))}

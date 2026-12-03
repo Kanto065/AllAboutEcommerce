@@ -127,7 +127,7 @@ export default function Invoice({ order, onClose }) {
           <div ref={preview} className="bg-white p-3">{paper || <p className="h-60 animate-pulse bg-mist" />}</div>
         </div>
         <p className="mt-2 text-center text-xs text-ink/60">For a PDF, press Save PDF and choose &quot;Save as PDF&quot; in the print window.</p>
-        <div className="sticky bottom-0 -mx-5 mt-2 !mb-[calc(-1.25rem-env(safe-area-inset-bottom))] grid grid-cols-2 gap-2 border-t border-ink/10 bg-white px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+        <div className="sticky bottom-0 -mx-5 mt-2 !mb-[calc(-1.25rem-env(safe-area-inset-bottom))] grid grid-cols-2 gap-2 border-t border-ink/10 bg-surface px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
           {button("Print 80mm", MdReceiptLong, () => print("80mm"), "btn-wine")}
           {button("Print A4", MdPrint, () => print("a4"), "btn-wine")}
           {button(busy ? "Making..." : "Save image", MdImage, image)}
