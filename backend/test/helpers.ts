@@ -73,7 +73,6 @@ export async function start() {
   const stockOf = async (id: string) => (await db.findById("products", id))!.quantity;
 
   async function stop() {
-`);
     server.close();
     await db.pool.end();
     await stopDatabase();
