@@ -322,7 +322,7 @@ describe("what the courier reports", () => {
       }
       const hello = await hook({ event: "webhook_integration" });
       assert.deepEqual([hello.status, hello.headers.get(HELLO)], [202, "panel-value"]);
-      assert.equal((await hook({ event: "store.created" })).headers.get(HELLO), null);
+      assert.equal((await hook({ event: "store.created" })).headers.get(HELLO), "panel-value");
     });
 
     it("on live settings only takes it as a signal and applies Pathao's own answer", async () => {

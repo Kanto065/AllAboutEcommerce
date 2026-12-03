@@ -160,7 +160,7 @@ export function courierRoutes(app: Express) {
     if (!secret) return void res.sendStatus(404);
     if (!same(req.get("X-PATHAO-Signature") ?? "", secret)) return void res.sendStatus(401);
     const handshake = process.env.PATHAO_WEBHOOK_HANDSHAKE?.trim(); // a fixed value the panel shows; not our secret
-    if (req.body?.event === "webhook_integration" && handshake) res.set(HANDSHAKE, handshake);
+    if (handshake) res.set(HANDSHAKE, handshake); // on every reply: the panel deletes a webhook whose test replies lack it
     res.sendStatus(202); // within 10 seconds, so before asking Pathao, which can take longer
     // ponytail: a signal lost to a restart or a failed call is not retried; "Refresh courier status" recovers it
     const body = schema.webhook.safeParse(req.body).data;
