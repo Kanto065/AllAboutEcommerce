@@ -13,7 +13,7 @@ test("follows the system until told otherwise, and remembers the choice", async 
   const pick = page.getByRole("group", { name: "Appearance" });
   await expect(pick.getByRole("radio", { name: "System" })).toBeChecked();
   await expect(theme(page)).toHaveAttribute("data-theme", "light");
-  expect(await pageColour(page)).toBe("rgb(249, 244, 246)");
+  expect(await pageColour(page)).toBe("rgb(252, 251, 251)");
 
   await page.emulateMedia({ colorScheme: "dark" }); // the device turns dark while the page is open
   await expect(theme(page)).toHaveAttribute("data-theme", "dark");

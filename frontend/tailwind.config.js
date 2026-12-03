@@ -21,7 +21,7 @@ export default {
         coral: { DEFAULT: "#e8927c", tint: v("coral-tint") },
         resin: { DEFAULT: "#1557a8", dark: "#0f3f7c", tint: v("resin-tint") },
         mist: v("mist"),
-        page: v("page"), // behind the whole app; light is white with 5% wine (#f9f4f6)
+        page: v("page"), // behind the whole app; light is white with 2% wine (#fcfbfb)
       },
       textColor: { ...accent, resin: { ...accent.resin, dark: v("resin-strong") }, ...shades("red", 600, 700, 800), ...shades("amber", 800, 900), ...shades("emerald", 700, 800) },
       backgroundColor: { ...shades("red", 50, 100), ...shades("amber", 50, 100), ...shades("emerald", 50, 100) },

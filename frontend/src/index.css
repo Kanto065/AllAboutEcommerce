@@ -6,7 +6,7 @@
 /* Theme colours as "red green blue", used by tailwind.config.js. The invoice is paper: it stays light in both themes. */
 :root, .inv {
   color-scheme: light;
-  --surface: 255 255 255; --page: 249 244 246; --mist: 238 240 245; --ink: 28 36 64; --night: 28 36 64; --line: 229 231 235;
+  --surface: 255 255 255; --page: 252 251 251; --mist: 238 240 245; --ink: 28 36 64; --night: 28 36 64; --line: 229 231 235;
   --wine: 125 34 73; --wine-dark: 97 24 56; --wine-text: 125 34 73; --wine-tint: 243 224 232; --coral-tint: 253 240 236;
   --resin-text: 21 87 168; --resin-strong: 15 63 124; --resin-tint: 234 242 251;
   --red-50: 254 242 242; --red-100: 254 226 226; --red-200: 254 202 202; --red-300: 252 165 165; --red-600: 220 38 38; --red-700: 185 28 28; --red-800: 153 27 27;
