@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500..800&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -81,12 +80,15 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (hover: hover) and (pointer: fine) { .ticker:hover .ticker-track { animation-play-state: paused; } }
 
 @media (max-width: 1023px) {
+  /* the floating app button sits above the tab bar, and above the buy bar on product pages */
+  .install-fab { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  body:has(.buy-bar) .install-fab { bottom: calc(9.5rem + env(safe-area-inset-bottom)); }
   /* the product page has a buy bar above the tab bar: leave room under the footer for both */
   body:has(.buy-bar) footer { padding-bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
 }
 @media (pointer: coarse) {
   /* while typing, the keyboard takes half the screen: the bottom bars step aside */
-  body:has(input:not([type="radio"], [type="checkbox"], [type="file"]):focus, textarea:focus) :is(.tab-bar, .buy-bar) { display: none; }
+  body:has(input:not([type="radio"], [type="checkbox"], [type="file"]):focus, textarea:focus) :is(.tab-bar, .buy-bar, .install-fab) { display: none; }
   /* bigger hit area around the banner dots */
   .swiper-pagination-bullet { position: relative; }
   .swiper-pagination-bullet::after { content: ""; position: absolute; inset: -14px -4px; }

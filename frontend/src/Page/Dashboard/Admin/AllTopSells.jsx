@@ -76,7 +76,7 @@ export default function AllTopSells() {
         {showProducts?.map((product) => (
           <li key={product?._id} className="flex items-center gap-3 p-3">
             <img src={product?.images?.[0]} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-            <Link to={`/products/${product?.name}`} className="line-clamp-2 min-w-0 flex-1 font-semibold hover:text-wine touch:min-h-11">{product?.name}</Link>
+            <Link to={`/products/${product?._id}`} className="line-clamp-2 min-w-0 flex-1 font-semibold hover:text-wine touch:min-h-11">{product?.name}</Link>
             <button type="button" onClick={() => handleDelete(product)} aria-label={`Remove ${product?.name}`} className="icon-btn hover:bg-red-50 hover:text-red-600"><FiTrash2 /></button>
           </li>
         ))}

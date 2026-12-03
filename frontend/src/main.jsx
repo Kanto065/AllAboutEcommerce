@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { RouterProvider, } from "react-router-dom";
 import './index.css'
+import { Spinner } from './Components/ui';
 import router from './Routes/MainRoute';
 import AuthProvider from './Providers/AuthProvider';
 import { HelmetProvider } from 'react-helmet-async';
@@ -19,6 +20,13 @@ document.addEventListener('error', (e) => {
   }
 }, true)
 
+// After a new release an open page may ask for a file that no longer exists: reload once to get the new one.
+window.addEventListener('vite:preloadError', () => {
+  if (Date.now() - Number(sessionStorage.getItem('reloaded') || 0) < 60000) return
+  sessionStorage.setItem('reloaded', Date.now())
+  window.location.reload()
+})
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'))
 }
@@ -29,7 +37,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <HelmetProvider>
         <AuthProvider>
           <div className='bg-white'>
-            <RouterProvider router={router} />
+            <RouterProvider router={router} fallbackElement={<Spinner />} />
             <Toaster position="top-center" containerStyle={{ top: "calc(80px + env(safe-area-inset-top))", zIndex: 400 }} />
           </div>
         </AuthProvider>

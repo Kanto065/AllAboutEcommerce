@@ -46,14 +46,38 @@ export async function saveImage(file: { buffer: Buffer; mimetype: string }) {
   return { filename: name, url: `/uploads/${name}` };
 }
 
-export async function streamImage(name: string, res: Response) {
+export const THUMB_WIDTHS = [400, 900]; // fixed list, so visitors cannot fill the bucket with sizes
+const IMMUTABLE = "public, max-age=31536000, immutable"; // names are unique, files never change
+
+// A smaller copy for grids and phones, made on first request and then kept in the bucket.
+// Returns null when it cannot be made (missing file, GIF, unreadable), and the original is served instead.
+async function thumbnail(name: string, width: number) {
+  const key = `w${width}-${name}`;
+  const read = async (object: string) => Buffer.concat(await (await minio.getObject(BUCKET, object)).toArray());
+  try {
+    return await read(key);
+  } catch { /* not made yet */ }
+  try {
+    const out = await sharp(await read(name)).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
+    await minio.putObject(BUCKET, key, out, out.length, { "Content-Type": "image/webp" });
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export async function streamImage(name: string, res: Response, width?: number) {
   if (!/^[\w.-]+$/.test(name)) return void res.sendStatus(404);
+  if (width && THUMB_WIDTHS.includes(width) && !/\.gif$/i.test(name)) {
+    const small = await thumbnail(name, width);
+    if (small) return void res.set({ "Content-Type": "image/webp", "Cache-Control": IMMUTABLE, "X-Content-Type-Options": "nosniff" }).send(small);
+  }
   try {
     const stat = await minio.statObject(BUCKET, name);
     res.set({
       "Content-Type": stat.metaData["content-type"] || "application/octet-stream",
       "Content-Length": stat.size,
-      "Cache-Control": "public, max-age=31536000, immutable", // names are unique, files never change
+      "Cache-Control": IMMUTABLE,
       "X-Content-Type-Options": "nosniff",
     });
     (await minio.getObject(BUCKET, name)).pipe(res);

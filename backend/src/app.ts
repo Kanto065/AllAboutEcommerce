@@ -117,7 +117,8 @@ app.get("/products", async (req, res) => {
 });
 
 app.get("/products/:name", async (req, res) => {
-  const product = await db.findOne("products", "doc->>'name' = $1", [req.params.name]);
+  // by id; older links and shared posts use the name
+  const product = (await db.findById("products", req.params.name)) || (await db.findOne("products", "doc->>'name' = $1", [req.params.name]));
   res.send(product ? (await forViewer(req, [product]))[0] : product);
 });
 
@@ -632,7 +633,7 @@ app.post("/upload", requireUser, upload.single("file"), async (req, res) => {
   res.json({ file: { filename: saved.filename }, url: saved.url });
 });
 
-app.get("/uploads/:name", (req, res) => storage.streamImage(String(req.params.name), res));
+app.get("/uploads/:name", (req, res) => storage.streamImage(String(req.params.name), res, Number(req.query.w) || undefined));
 
 app.get("/", (req, res) => res.send("All About Craft BD is open..."));
 

@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -36,6 +37,46 @@ describe("money", () => {
     for (let price = 0; price <= 3000; price += 7)
       for (let discount = 0; discount <= 100; discount += 0.5)
         assert.equal(web.finalPrice({ price, discount }), unitPrice(price, discount), `${price} at ${discount}%`);
+  });
+});
+
+describe("one card per product, with options", () => {
+  const web = () => import(pathToFileURL(path.resolve(__dirname, "../../../frontend/src/groups.js")).href);
+  const option = (id: string, name: string, over = {}) => ({ _id: id, name, productGroupId: "g1", productGroupName: "Mica Powder", price: 70, quantity: 5, ...over });
+
+  it("shows each product once and opens on what was searched for", async () => {
+    const { productCards, optionLabel } = await web();
+    const list = [
+      option("a", "Mica Powder White", { quantity: 0, isMainProduct: true }),
+      option("b", "Mica Powder Golden", { price: 90 }),
+      option("c", "Mica Color Purple"),
+      { _id: "s", name: "UV Resin", price: 450, quantity: 1 },
+    ];
+    const [mica, uv] = productCards(list);
+    assert.equal(productCards(list).length, 2);
+    assert.deepEqual([mica.title, mica.variantCount, mica._id, mica.priceVaries, mica.lowest, mica.soldOut], ["Mica Powder", 3, "b", true, 70, false]);
+    assert.equal(uv.options, undefined);
+    const [found] = productCards(list, (p: { name: string }) => p.name.includes("Purple"));
+    assert.deepEqual([found._id, found.matched, found.variantCount], ["c", 1, 3]);
+    assert.equal(optionLabel("Mica Powder Golden", "Mica Powder"), "Golden");
+    assert.equal(optionLabel("Alcoh Ink Blue", "Alcohol Ink"), "Blue");
+    assert.equal(optionLabel("Dry flowers A5-06", "Dry Flowers Pack"), "A5-06");
+    assert.equal(optionLabel("3:1 Resin ( 1 kg pack )", "3:1 Art Resin"), "1 kg pack");
+    assert.equal(optionLabel("Red", "Inks & Pigments"), "Red");
+  });
+
+  it("names a group that has no name of its own", async () => {
+    const { groupTitle } = await web();
+    assert.equal(groupTitle([{ name: "Resin Materials - Blue" }, { name: "Resin Materials - White" }]), "Resin Materials");
+    assert.equal(groupTitle([{ name: "A5-01", category: "Dry Flowers Pack" }, { name: "A5-02" }]), "Dry Flowers Pack");
+  });
+
+  it("opens the right product by id even when names repeat", async () => {
+    const first = await t.addProduct({ name: "Red", price: 80 });
+    const second = await t.addProduct({ name: "Red", price: 95 });
+    assert.equal((await t.call("GET", `/products/${second}`)).data.price, 95);
+    assert.equal((await t.call("GET", `/products/${first}`)).data.price, 80);
+    assert.equal((await t.call("GET", "/products/Red")).data.name, "Red");
   });
 });
 
@@ -398,5 +439,23 @@ describe("image upload", () => {
     assert.equal((await upload(new Uint8Array([1, 2, 3]), "image/png", ALICE)).status, 400);
     assert.equal((await upload(png, "text/html", ALICE)).status, 400);
     assert.equal(stored.length, 1);
+  });
+
+  it("serves a small copy once, only in the allowed sizes", async () => {
+    const original = await sharp({ create: { width: 1600, height: 800, channels: 3, background: "red" } }).webp().toBuffer();
+    const bucket = new Map<string, Buffer>([["photo.webp", original]]);
+    const missing = () => Object.assign(new Error("missing"), { code: "NoSuchKey" });
+    const get = (name: string) => { const b = bucket.get(name); if (!b) throw missing(); return b; };
+    t.storage.minio.getObject = (async (_b: string, name: string) => Readable.from([get(name)])) as never;
+    t.storage.minio.statObject = (async (_b: string, name: string) => ({ size: get(name).length, metaData: { "content-type": "image/webp" } })) as never;
+    t.storage.minio.putObject = (async (_b: string, name: string, buffer: Buffer) => { bucket.set(name, buffer); }) as never;
+
+    assert.equal((await t.call("GET", "/uploads/photo.webp?w=400")).status, 200);
+    assert.equal((await sharp(bucket.get("w400-photo.webp")!).metadata()).width, 400);
+    assert.equal((await t.call("GET", "/uploads/photo.webp?w=400")).status, 200);
+    assert.equal((await t.call("GET", "/uploads/photo.webp?w=123")).status, 200);
+    assert.equal((await t.call("GET", "/uploads/photo.webp")).status, 200);
+    assert.deepEqual([...bucket.keys()], ["photo.webp", "w400-photo.webp"]);
+    assert.equal((await t.call("GET", "/uploads/gone.webp?w=400")).status, 404);
   });
 });

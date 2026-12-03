@@ -1,3 +1,4 @@
+import { thumb } from "../img";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import useAxiosPublic from "../Hooks/useAxiosPublic";
@@ -42,9 +43,9 @@ export default function OrderCard({ order, admin = false, children }) {
         {items === null && <li className="h-16 animate-pulse rounded-xl bg-mist" />}
         {items?.map((i) => (
           <li key={i._id} className="flex items-center gap-3 py-2">
-            <img src={i.images?.[0]} alt="" loading="lazy" className="h-14 w-14 rounded-xl object-cover" />
+            <img src={thumb(i.images?.[0])} alt="" loading="lazy" className="h-14 w-14 rounded-xl object-cover" />
             <div className="min-w-0 flex-1">
-              <Link to={`/products/${i.name}`} className="line-clamp-2 font-semibold hover:text-wine touch:min-h-11">{i.name}</Link>
+              <Link to={`/products/${i.productId || i.name}`} className="line-clamp-2 font-semibold hover:text-wine touch:min-h-11">{i.name}</Link>
               <p className="text-sm text-ink/60">Qty {i.orderedQuantity}{admin && i.code ? ` · ${i.code}` : ""}</p>
             </div>
             <p className="font-semibold">{money(finalPrice(i) * i.orderedQuantity)}</p>

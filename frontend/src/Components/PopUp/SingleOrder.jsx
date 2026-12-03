@@ -1,3 +1,4 @@
+import { thumb } from "../../img";
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -48,7 +49,7 @@ export default function SingleOrder({ items, className = "" }) {
           <ul className="mb-4 space-y-2">
             {items.map((i) => (
               <li key={i.productId} className="flex items-center gap-3">
-                <img src={i.image} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                <img src={thumb(i.image)} alt="" className="h-12 w-12 rounded-lg object-cover" />
                 <span className="flex-1 font-medium">{i.name} × {i.quantity}</span>
                 <span className="font-semibold">{money(finalPrice(i) * i.quantity)}</span>
               </li>

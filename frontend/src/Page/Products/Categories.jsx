@@ -1,3 +1,4 @@
+import { thumb } from "../../img";
 import { Link } from "react-router-dom";
 import useMainCategories from "../../Hooks/useMainCategories";
 import useCategories from "../../Hooks/useCategories";
@@ -34,7 +35,7 @@ export default function Categories({ mainName, catName, active }) {
           {children.map((c) => (
             <Link key={c._id} to={`/products?category=${c._id}`} className="w-20 shrink-0 text-center md:w-24">
               <span className={`block aspect-square overflow-hidden rounded-2xl border-2 bg-white ${c.name === catName ? "border-wine" : "border-transparent shadow-card"}`}>
-                <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img src={thumb(c.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
               </span>
               <span className={`mt-1 line-clamp-2 block text-xs font-semibold leading-tight ${c.name === catName ? "text-wine" : ""}`}>{c.name}</span>
             </Link>

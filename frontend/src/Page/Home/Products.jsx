@@ -4,6 +4,7 @@ import Product from "../../Components/Cards/Product";
 import useAllProducts from "../../Hooks/useAllProducts";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import { Chip } from "../../Components/ui";
+import { productCards } from "../../groups";
 
 // Lists the shop owner fills under Dashboard > Featured. A tab only shows when its list has products.
 const LISTS = ["Flash Sale", "New arrivals"];
@@ -19,7 +20,7 @@ export default function Products() {
   const [tab, setTab] = useState("All");
   const [limit, setLimit] = useState(PAGE);
   const end = useRef(null);
-  const products = tab === "All" ? all : lists[tab] || [];
+  const products = tab === "All" ? productCards(all) : lists[tab] || [];
   const more = limit < products.length;
 
   // draw more cards as the customer nears the bottom

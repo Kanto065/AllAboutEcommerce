@@ -1,9 +1,10 @@
+import { thumb } from "../../img";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import DOMPurify from "dompurify";
 import { IoShareSocialOutline } from "react-icons/io5";
-import { MdLocalShipping, MdPayments, MdOutlineChat, MdOutlineShoppingBag } from "react-icons/md";
+import { MdLocalShipping, MdPayments, MdOutlineChat, MdOutlineShoppingBag, MdZoomIn } from "react-icons/md";
 import toast from "react-hot-toast";
 import useAuth from "../../Hooks/useAuth";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
@@ -14,10 +15,12 @@ import SingleOrder from "../../Components/PopUp/SingleOrder";
 import { addedToCart, failed } from "../../Components/notify";
 import { Spinner, Stepper, Empty, finalPrice, money } from "../../Components/ui";
 import Reviews from "./Reviews";
+import Dialog from "../../Components/Dialog";
+import { groupTitle, inStockFirst, optionLabel } from "../../groups";
 
 const isVideo = (url) => /\.(mp4|webm|ogg|mov)$/i.test(url || "");
-const Media = ({ src, className, alt = "", ...rest }) =>
-  isVideo(src) ? <video src={src} className={className} muted loop autoPlay playsInline {...rest} /> : <img src={src} alt={alt} className={className} {...rest} />;
+const Media = ({ src, className, alt = "", width = 400, ...rest }) =>
+  isVideo(src) ? <video src={src} className={className} muted loop autoPlay playsInline {...rest} /> : <img src={thumb(src, width)} alt={alt} className={className} {...rest} />;
 
 export default function ProductDetails() {
   const axiosPublic = useAxiosPublic();
@@ -34,6 +37,7 @@ export default function ProductDetails() {
   const [photo, setPhoto] = useState(0);
   const [picked, setPicked] = useState({}); // variant id -> quantity
   const [filter, setFilter] = useState("");
+  const [zoom, setZoom] = useState(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function ProductDetails() {
     setPicked({});
     setPhoto(0);
     setFilter("");
+    setZoom(null);
     (async () => {
       const { data } = await axiosPublic.get(`/products/${encodeURIComponent(name)}`);
       let list = data ? [data] : [];
@@ -67,9 +72,17 @@ export default function ProductDetails() {
   const setQty = (n) => setPicked((p) => ({ ...p, [current._id]: Math.max(0, Math.min(stock, n)) }));
   const choose = (v) => { setCurrent(v); setPhoto(0); };
 
-  // What "Add to cart" and "Buy now" act on: everything with a quantity, else one of what is on screen.
+  const title = many ? groupTitle(variants) : current.name;
+  const label = (v) => optionLabel(v.name, title);
+  const addOne = (v) => {
+    choose(v);
+    setPicked((p) => ({ ...p, [v._id]: Math.max(0, Math.min(Number(v.quantity) || 0, (p[v._id] || 0) + 1)) }));
+  };
+
+  // What "Add to cart" and "Buy now" act on: the tapped options, or the quantity of a product without options.
   const chosen = variants.filter((v) => picked[v._id] > 0);
-  const lines = (chosen.length ? chosen : stock > 0 ? [current] : []).map((v) => ({
+  const soldOut = many ? variants.every((v) => v.quantity < 1) : stock < 1;
+  const lines = (many ? chosen : stock > 0 ? [current] : []).map((v) => ({
     productId: v._id, name: v.name, price: v.price, discount: v.discount, image: v.images?.[0],
     quantity: picked[v._id] || 1, code: "CODE1",
   }));
@@ -80,9 +93,11 @@ export default function ProductDetails() {
     if (!user) return navigate("/login", { state: { from: pathname } });
     setBusy(true);
     try {
-      for (const l of lines) await axiosPublic.post(`/cart`, { email: user.email, productId: l.productId, quantity: l.quantity, code: l.code });
+      for (const l of lines) {
+        await axiosPublic.post(`/cart`, { email: user.email, productId: l.productId, quantity: l.quantity, code: l.code });
+        setPicked((p) => ({ ...p, [l.productId]: 0 })); // so a retry after a failure cannot add it twice
+      }
       addedToCart(count > 1 ? `${count} items added` : "Added to your cart");
-      setPicked({});
     } catch (err) {
       failed(err, "Could not add to cart.");
     } finally {
@@ -100,7 +115,7 @@ export default function ProductDetails() {
 
   const category = mainCategories?.find((c) => c.name === current.mainCategory);
   const details = DOMPurify.sanitize(current.details || product.details || "");
-  const shown = variants.filter((v) => v.name?.toLowerCase().includes(filter.toLowerCase()));
+  const shown = inStockFirst(variants.filter((v) => v.name?.toLowerCase().includes(filter.toLowerCase())));
 
   return (
     <main className="wrap space-y-10 py-4 pb-10 lg:pb-12">
@@ -113,7 +128,7 @@ export default function ProductDetails() {
       <div className="!mt-3 grid items-start gap-6 lg:grid-cols-2 lg:gap-10">
         <section className="min-w-0 lg:sticky lg:top-36" aria-label="Photos">
           <div className="card aspect-square overflow-hidden">
-            <Media src={photos[photo]} alt={current.name} className="h-full w-full object-contain" />
+            <Media src={photos[photo]} width={900} alt={current.name} className="h-full w-full object-contain" />
           </div>
           {photos.length > 1 && (
             <div className="no-bar mt-3 flex gap-2 overflow-x-auto">
@@ -146,27 +161,35 @@ export default function ProductDetails() {
           {many && (
             <div>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-bold">Choose from {variants.length} options</h2>
+                <div>
+                  <h2 className="text-lg font-bold">{title}: {variants.length} options</h2>
+                  <p className="text-sm text-ink/60">Tap a photo to add one. Tap again for more.</p>
+                </div>
                 {variants.length > 8 && <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find an option" aria-label="Find an option" className="field w-44 rounded-full" />}
               </div>
-              <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto p-0.5 sm:grid-cols-4">
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {shown.map((v) => (
-                  <button type="button" key={v._id} onClick={() => choose(v)} aria-pressed={v._id === current._id}
-                    className={`relative rounded-2xl border-2 bg-white p-1 text-left ${v._id === current._id ? "border-wine" : "border-transparent shadow-card"} ${v.quantity < 1 ? "opacity-45" : ""}`}>
-                    <img src={v.images?.[0]} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
-                    <span className="mt-1 block truncate text-sm font-semibold">{v.name}</span>
-                    <span className="block text-sm text-wine">{v.quantity < 1 ? "Sold out" : money(finalPrice(v))}</span>
-                    {picked[v._id] > 0 && <span className="absolute right-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-wine px-1 text-sm font-bold text-white">{picked[v._id]}</span>}
-                  </button>
+                  <li key={v._id} className={`relative min-w-0 rounded-2xl border-2 bg-white ${picked[v._id] > 0 || v._id === current._id ? "border-wine" : "border-transparent shadow-card"}`}>
+                    <button type="button" onClick={() => addOne(v)} aria-label={v.quantity < 1 ? `${label(v)}, sold out` : `Add one ${label(v)}, ${money(finalPrice(v))}`}
+                      className={`block w-full p-1 text-left ${v.quantity < 1 ? "opacity-45" : ""}`}>
+                      <img src={thumb(v.images?.[0])} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                      <span className="mt-1 line-clamp-2 break-words text-sm font-semibold leading-tight">{label(v)}</span>
+                      <span className="block text-sm text-wine">{v.quantity < 1 ? "Sold out" : money(finalPrice(v))}</span>
+                    </button>
+                    <button type="button" onClick={() => { choose(v); setZoom(v); }} aria-label={`See ${label(v)} larger`}
+                      className="absolute left-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-white/85 text-lg shadow-card"><MdZoomIn /></button>
+                    {picked[v._id] > 0 && <span className="pointer-events-none absolute right-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-wine px-1 text-sm font-bold text-white">{picked[v._id]}</span>}
+                  </li>
                 ))}
-              </div>
+              </ul>
+              {!shown.length && <p className="py-4 text-center text-ink/60">No option matches.</p>}
             </div>
           )}
 
-          {stock > 0 && (
+          {!many && stock > 0 && (
             <div className="flex flex-wrap items-center gap-3">
-              <span className="font-semibold">{many ? `Quantity of ${current.name}` : "Quantity"}</span>
-              <Stepper value={qty || (chosen.length ? 0 : 1)} min={chosen.length ? 0 : 1} max={stock} onChange={setQty} />
+              <span className="font-semibold">Quantity</span>
+              <Stepper value={qty || 1} min={1} max={stock} onChange={setQty} />
             </div>
           )}
 
@@ -174,17 +197,26 @@ export default function ProductDetails() {
             <ul className="card divide-y divide-ink/10 px-4">
               {chosen.map((v) => (
                 <li key={v._id} className="flex items-center justify-between gap-3 py-2">
-                  <button type="button" onClick={() => choose(v)} className="flex-1 truncate text-left font-medium hover:text-wine">{v.name} × {picked[v._id]}</button>
-                  <button type="button" onClick={() => setPicked((p) => ({ ...p, [v._id]: 0 }))} className="min-h-11 text-sm text-ink/60 underline">Remove</button>
+                  <button type="button" onClick={() => choose(v)} className="min-h-11 min-w-0 flex-1 truncate text-left font-medium hover:text-wine">{label(v)}</button>
+                  <Stepper value={picked[v._id]} min={0} max={Number(v.quantity) || 0} onChange={(n) => setPicked((p) => ({ ...p, [v._id]: n }))} label={`Quantity of ${label(v)}`} />
                 </li>
               ))}
             </ul>
           )}
 
+          {zoom && (
+            <Dialog title={label(zoom)} onClose={() => setZoom(null)}>
+              <img src={thumb(zoom.images?.[0], 900)} alt={zoom.name} className="max-h-[60dvh] w-full rounded-xl object-contain" />
+              <button type="button" disabled={zoom.quantity < 1} onClick={() => { addOne(zoom); setZoom(null); }} className="btn-wine mt-4 w-full disabled:opacity-50">
+                {zoom.quantity < 1 ? "Sold out" : `Add one · ${money(finalPrice(zoom))}`}
+              </button>
+            </Dialog>
+          )}
+
           <div className="buy-bar fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[190] flex gap-2 border-t border-ink/10 bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
             <button type="button" onClick={addToCart} disabled={busy || !lines.length} className="btn-wine flex-[2] text-base disabled:opacity-50">
               <MdOutlineShoppingBag className="text-xl" />
-              {lines.length ? `Add to cart · ${money(total)}` : "Sold out"}
+              {lines.length ? `Add ${count > 1 ? `${count} ` : ""}to cart · ${money(total)}` : soldOut ? "Sold out" : "Tap a photo to choose"}
             </button>
             {lines.length > 0 && <SingleOrder items={lines} className="flex-1" />}
           </div>

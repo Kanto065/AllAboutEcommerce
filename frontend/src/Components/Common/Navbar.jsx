@@ -1,3 +1,4 @@
+import { thumb } from "../../img";
 import { useEffect, useState, useMemo } from "react";
 import { CgProfile } from "react-icons/cg";
 import { FaHome } from "react-icons/fa";
@@ -133,8 +134,8 @@ const Navbar = () => {
             </div>
             <div className="mt-3 overflow-y-auto overscroll-contain">
               {searchProducts && searchProducts.map((p) => (
-                <Link key={p?._id} to={`/products/${p?.name}`} onClick={closeSearch} className="flex items-center gap-3 rounded-xl p-2 hover:bg-wine-tint">
-                  <img src={p?.images?.[0]} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                <Link key={p?._id} to={`/products/${p?._id}`} onClick={closeSearch} className="flex items-center gap-3 rounded-xl p-2 hover:bg-wine-tint">
+                  <img src={thumb(p?.images?.[0])} alt="" className="h-12 w-12 rounded-lg object-cover" />
                   <span className="line-clamp-1 font-medium">{p?.name}</span>
                 </Link>
               ))}

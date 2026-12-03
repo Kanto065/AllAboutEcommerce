@@ -1,3 +1,4 @@
+import { thumb } from "../../../img";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -63,9 +64,9 @@ export default function AllProduct() {
       <ul className="card divide-y divide-ink/10">
         {list.slice(0, limit).map((p) => (
           <li key={p._id} className="flex items-center gap-3 p-3">
-            <img src={p.images?.[0]} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+            <img src={thumb(p.images?.[0])} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
             <div className="min-w-0 flex-1">
-              <Link to={`/products/${p.name}`} className="line-clamp-2 font-semibold hover:text-wine touch:min-h-11">{p.name}</Link>
+              <Link to={`/products/${p._id}`} className="line-clamp-2 font-semibold hover:text-wine touch:min-h-11">{p.name}</Link>
               <p className="truncate text-sm text-ink/60">{[p.mainCategory, p.category, p.subCategory].filter(Boolean).join(" / ")}</p>
               <p className="text-sm">
                 <span className="font-semibold text-wine">{money(finalPrice(p))}</span>
@@ -73,7 +74,7 @@ export default function AllProduct() {
                 {p.cost ? ` · cost ${money(p.cost)}` : ""} · <span className={p.quantity < 5 ? "font-bold text-red-600" : ""}>{p.quantity} in stock</span>
               </p>
             </div>
-            <Link to={`/dashboard/Admin/allProducts/${p.name}`} aria-label={`Edit ${p.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-wine-tint hover:text-wine"><FiEdit2 /></Link>
+            <Link to={`/dashboard/Admin/allProducts/${p._id}`} aria-label={`Edit ${p.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-wine-tint hover:text-wine"><FiEdit2 /></Link>
             <button type="button" onClick={() => remove(p)} aria-label={`Delete ${p.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-red-50 hover:text-red-600"><FiTrash2 /></button>
           </li>
         ))}

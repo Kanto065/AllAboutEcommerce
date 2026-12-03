@@ -33,7 +33,7 @@ export default function Hero() {
         </h1>
         <div className="flex gap-3 md:shrink-0">
           <Link to="/products" className="btn-wine flex-auto whitespace-nowrap px-3 md:flex-none md:px-5">Shop all products</Link>
-          <a href="https://m.me/AllaboutcraftBD" target="_blank" rel="noreferrer" className="btn-line flex-1 md:flex-none">
+          <a href="https://m.me/AllaboutcraftBD" target="_blank" rel="noreferrer" className="btn-line flex-1 whitespace-nowrap px-3 md:flex-none md:px-5">
             Message us
           </a>
         </div>

@@ -1,3 +1,4 @@
+import { thumb } from "../../../img";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MdDeleteOutline } from "react-icons/md";
@@ -13,7 +14,7 @@ export default function CartItem({ product, reload }) {
   const qty = product.orderedQuantity || 0;
   const soldOut = product.quantity < 1;
   const short = !soldOut && qty > product.quantity;
-  const url = `/products/${product.name}`;
+  const url = `/products/${product._id}`;
 
   const run = async (request) => {
     setBusy(true);
@@ -32,7 +33,7 @@ export default function CartItem({ product, reload }) {
   return (
     <li className={`card flex gap-3 p-3 ${soldOut || short ? "ring-2 ring-red-300" : ""} ${busy ? "opacity-60" : ""}`}>
       <Link to={url} className="shrink-0">
-        <img src={product.images?.[0]} alt="" className={`h-24 w-24 rounded-xl object-cover ${soldOut ? "grayscale" : ""}`} />
+        <img src={thumb(product.images?.[0])} alt="" className={`h-24 w-24 rounded-xl object-cover ${soldOut ? "grayscale" : ""}`} />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start gap-2">

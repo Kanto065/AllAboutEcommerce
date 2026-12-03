@@ -10,19 +10,13 @@ import Profile from "../Page/Dashboard/Profile";
 import EditProfile from "../Page/Dashboard/EditProfile";
 import Cart from "../Page/Dashboard/User/Cart";
 import Purchase from "../Page/Dashboard/User/Purchase";
-import OrderedProduct from "../Page/Dashboard/Admin/OrderedProduct";
-import AllProduct from "../Page/Dashboard/Admin/AllProduct";
-import UpdateProduct from "../Page/Dashboard/Admin/UpdateProduct";
-import Categories from "../Page/Dashboard/Admin/Categories";
-import AllUsers from "../Page/Dashboard/Admin/AllUsers";
 import Login from "../Page/Login/Login";
 import CreateUser from "../Page/Login/CreateUser";
 import ForgotPass from "../Page/Login/ForgotPass";
 import Wish from "../Page/Dashboard/User/Wish";
-import MainCategories from "../Page/Dashboard/Admin/MainCategories";
-import SubCategories from "../Page/Dashboard/Admin/SubCategories";
-import AllTopSells from "../Page/Dashboard/Admin/AllTopSells";
-import Banners from "../Page/Dashboard/Admin/Banners";
+
+// Downloaded only when opened, so shoppers never fetch the admin screens.
+const page = (load) => async () => ({ Component: (await load()).default });
 
 const router = createBrowserRouter([
   {
@@ -70,7 +64,7 @@ const router = createBrowserRouter([
             children: [
               {
                 path: '/dashboard/Admin/orders',
-                element: <OrderedProduct />
+                lazy: page(() => import("../Page/Dashboard/Admin/OrderedProduct"))
               },
               {
                 path: '/dashboard/Admin/sold',
@@ -78,35 +72,35 @@ const router = createBrowserRouter([
               },
               {
                 path: '/dashboard/Admin/allProducts',
-                element: <AllProduct />
+                lazy: page(() => import("../Page/Dashboard/Admin/AllProduct"))
               },
               {
                 path: '/dashboard/Admin/allProducts/:pname',
-                element: <UpdateProduct />
+                lazy: page(() => import("../Page/Dashboard/Admin/UpdateProduct"))
               },
               {
                 path: '/dashboard/Admin/allTopSells',
-                element: <AllTopSells />
+                lazy: page(() => import("../Page/Dashboard/Admin/AllTopSells"))
               },
               {
                 path: '/dashboard/Admin/allBanners',
-                element: <Banners />
+                lazy: page(() => import("../Page/Dashboard/Admin/Banners"))
               },
               {
                 path: '/dashboard/Admin/allcategories',
-                element: <Categories />
+                lazy: page(() => import("../Page/Dashboard/Admin/Categories"))
               },
               {
                 path: '/dashboard/Admin/allmaincategories',
-                element: <MainCategories />
+                lazy: page(() => import("../Page/Dashboard/Admin/MainCategories"))
               },
               {
                 path: '/dashboard/Admin/allsubcategories',
-                element: <SubCategories />
+                lazy: page(() => import("../Page/Dashboard/Admin/SubCategories"))
               },
               {
                 path: '/dashboard/Admin/allusers',
-                element: <AllUsers />
+                lazy: page(() => import("../Page/Dashboard/Admin/AllUsers"))
               }
             ]
           }

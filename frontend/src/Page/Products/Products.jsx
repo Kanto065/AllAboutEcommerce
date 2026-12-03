@@ -8,12 +8,15 @@ import useSubCategories from "../../Hooks/useSubCategories";
 import Product from "../../Components/Cards/Product";
 import { Chip, Empty, finalPrice } from "../../Components/ui";
 import Categories from "./Categories";
+import { productCards } from "../../groups";
+
+const cardPrice = (c) => c.lowest ?? finalPrice(c);
 
 const SORTS = {
   "": ["Recommended", null],
   new: ["Newest", (a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))],
-  low: ["Price: low to high", (a, b) => finalPrice(a) - finalPrice(b)],
-  high: ["Price: high to low", (a, b) => finalPrice(b) - finalPrice(a)],
+  low: ["Price: low to high", (a, b) => cardPrice(a) - cardPrice(b)],
+  high: ["Price: high to low", (a, b) => cardPrice(b) - cardPrice(a)],
 };
 
 export default function Products() {
@@ -45,7 +48,8 @@ export default function Products() {
     return words.every((w) => text.includes(w));
   };
 
-  let list = allProducts.filter(
+  let list = productCards(
+    allProducts,
     (p) =>
       matches(p) &&
       (!main || p.mainCategory === main.name) &&

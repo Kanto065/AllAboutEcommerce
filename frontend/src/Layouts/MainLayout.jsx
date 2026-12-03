@@ -4,6 +4,7 @@ import NoticeTicker from "../Components/Common/NoticeTicker";
 import Footer from "../Components/Common/Footer";
 import ScrollToTop from "../Hooks/ScrollToTop";
 import InAppBrowserRedirect from "../Components/Common/InAppBrowserRedirect";
+import { FloatingInstall } from "../Components/Common/InstallApp";
 
 export default function MainLayout() {
     return (
@@ -14,6 +15,7 @@ export default function MainLayout() {
             <Outlet />
             <Footer />
             <InAppBrowserRedirect />
+            <FloatingInstall />
         </div>
     )
 }

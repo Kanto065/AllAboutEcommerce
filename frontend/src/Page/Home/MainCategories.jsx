@@ -1,3 +1,4 @@
+import { thumb } from "../../img";
 import { Link } from "react-router-dom";
 import useMainCategories from "../../Hooks/useMainCategories";
 
@@ -11,7 +12,7 @@ export default function MainCategories() {
         {mainCategories?.map((c) => (
           <Link key={c?._id} to={`/products?maincategory=${c?._id}`} className="group w-24 shrink-0 snap-start text-center md:w-auto">
             <span className="block aspect-square overflow-hidden rounded-3xl bg-white shadow-card">
-              <img className="h-full w-full object-cover transition duration-300 group-hover:scale-105" src={c?.image} alt="" loading="lazy" />
+              <img className="h-full w-full object-cover transition duration-300 group-hover:scale-105" src={thumb(c?.image)} alt="" loading="lazy" />
             </span>
             <span className="mt-2 line-clamp-2 block text-sm font-semibold leading-tight group-hover:text-wine">{c?.name}</span>
           </Link>
