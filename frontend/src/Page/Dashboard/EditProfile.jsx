@@ -130,7 +130,7 @@ const EditProfile = () => {
                         className="border mt-1 p-2 rounded-lg w-full"
                     />
                 </div>
-                <button type="submit" className={`flex items-center bg-[#C480CF] text-white py-2 px-4 rounded-md`}>
+                <button type="submit" className={`flex items-center bg-wine text-white py-2 px-4 rounded-md`}>
                     <span>{loader ? 'Updating...' : 'Update Profile'}</span>
                     {loader && <p className="border-t rounded-xl border-black border-solid w-4 h-4 animate-spin ml-2"></p>}
                 </button>

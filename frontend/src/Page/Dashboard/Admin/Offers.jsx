@@ -23,7 +23,7 @@ export default function Offers() {
       text: "You want to update offer?",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, update it!",
     }).then(async (result) => {

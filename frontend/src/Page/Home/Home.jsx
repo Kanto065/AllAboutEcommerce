@@ -2,20 +2,16 @@ import Hero from "./Hero";
 import MainCategories from "./MainCategories";
 import Products from "./Products";
 import TopSell from "./TopSell";
+import Trust from "./Trust";
 
 export default function Home() {
   return (
-    <div className="mt-[85px]">
-      <div className="">
-        <div className="z-10">
-          <Hero />
-        </div>
-        <div className="max-w-[1400px] mx-auto z-50">
-          <MainCategories />
-          <TopSell />
-        </div>
-      </div>
+    <main className="space-y-12 pb-12 md:space-y-20">
+      <Hero />
+      <MainCategories />
+      <TopSell />
       <Products />
-    </div>
+      <Trust />
+    </main>
   );
 }

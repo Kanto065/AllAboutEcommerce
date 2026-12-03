@@ -86,7 +86,7 @@ export default function ProductGroupStep2({ variants, setVariants, sharedInfo, o
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded">
                     <div>
                         <p className="text-sm text-gray-600">Total Variants</p>
-                        <p className="text-2xl font-bold text-blue-600">{variants.length}</p>
+                        <p className="text-2xl font-bold text-wine">{variants.length}</p>
                     </div>
                     <div>
                         <p className="text-sm text-gray-600">Total Quantity</p>
@@ -94,7 +94,7 @@ export default function ProductGroupStep2({ variants, setVariants, sharedInfo, o
                     </div>
                     <div>
                         <p className="text-sm text-gray-600">Price Range</p>
-                        <p className="text-2xl font-bold text-purple-600">
+                        <p className="text-2xl font-bold text-wine">
                             {minPrice === maxPrice ? `৳${minPrice}` : `৳${minPrice} - ৳${maxPrice}`}
                         </p>
                     </div>
@@ -127,7 +127,7 @@ export default function ProductGroupStep2({ variants, setVariants, sharedInfo, o
                 <button
                     type="button"
                     onClick={handleAddVariant}
-                    className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded hover:border-blue-500 hover:bg-blue-50 transition"
+                    className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded hover:border-wine hover:bg-wine-tint transition"
                 >
                     <IoMdAdd className="text-2xl" />
                     <span className="font-medium">Add Another Variant</span>
@@ -154,7 +154,7 @@ export default function ProductGroupStep2({ variants, setVariants, sharedInfo, o
                 </div>
                 <button
                     type="submit"
-                    className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+                    className="px-6 py-2 bg-wine text-white rounded hover:bg-wine transition"
                 >
                     Next: Review & Publish →
                 </button>

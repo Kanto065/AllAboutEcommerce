@@ -160,9 +160,9 @@ export default function ProductGroupStep3({
                 <h4 className="text-xl font-bold mb-4">Product Group Summary</h4>
 
                 {/* Product Group Name */}
-                <div className="mb-4 p-4 bg-blue-50 rounded">
+                <div className="mb-4 p-4 bg-wine-tint rounded">
                     <p className="text-sm text-gray-600 mb-1">Product Group Name</p>
-                    <p className="text-xl font-bold text-blue-700">{sharedInfo.productGroupName}</p>
+                    <p className="text-xl font-bold text-wine">{sharedInfo.productGroupName}</p>
                 </div>
 
                 {/* Group Images Preview */}
@@ -185,7 +185,7 @@ export default function ProductGroupStep3({
                                     key={`new-${index}`}
                                     src={URL.createObjectURL(file)}
                                     alt={`New group image ${index + 1}`}
-                                    className="w-full h-20 object-cover rounded border-2 border-blue-500"
+                                    className="w-full h-20 object-cover rounded border-2 border-wine"
                                 />
                             ))}
                         </div>
@@ -222,14 +222,14 @@ export default function ProductGroupStep3({
                 </div>
 
                 {/* Financial Summary */}
-                <div className="grid grid-cols-3 gap-4 p-4 bg-blue-50 rounded">
+                <div className="grid grid-cols-3 gap-4 p-4 bg-wine-tint rounded">
                     <div>
                         <p className="text-sm text-gray-600">Total Cost</p>
                         <p className="text-lg font-bold text-red-600">৳{totalCost}</p>
                     </div>
                     <div>
                         <p className="text-sm text-gray-600">Potential Revenue</p>
-                        <p className="text-lg font-bold text-blue-600">৳{totalRevenue}</p>
+                        <p className="text-lg font-bold text-wine">৳{totalRevenue}</p>
                     </div>
                     <div>
                         <p className="text-sm text-gray-600">Potential Profit</p>

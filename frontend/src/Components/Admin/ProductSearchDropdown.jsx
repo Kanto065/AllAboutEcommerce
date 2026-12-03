@@ -63,7 +63,7 @@ export default function ProductSearchDropdown({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder={`Search products in ${mainCategory} > ${category}...`}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-wine"
                 />
             </div>
 
@@ -94,7 +94,7 @@ export default function ProductSearchDropdown({
                                     key={product._id}
                                     type="button"
                                     onClick={() => handleSelect(product)}
-                                    className={`w-full p-3 text-left hover:bg-blue-50 transition ${selectedProduct?._id === product._id ? 'bg-blue-100' : ''
+                                    className={`w-full p-3 text-left hover:bg-wine-tint transition ${selectedProduct?._id === product._id ? 'bg-wine-tint' : ''
                                         }`}
                                 >
                                     <div className="flex items-center gap-3">
@@ -121,7 +121,7 @@ export default function ProductSearchDropdown({
 
                                         {/* Select Indicator */}
                                         {selectedProduct?._id === product._id && (
-                                            <div className="text-blue-600 font-medium">
+                                            <div className="text-wine font-medium">
                                                 ✓ Selected
                                             </div>
                                         )}

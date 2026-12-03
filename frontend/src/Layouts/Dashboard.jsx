@@ -36,7 +36,7 @@ const Dashboard = () => {
     return (
         <div className="bg-[#f5f5f5]">
             <div className="flex max-w-[1400px] mx-auto ">
-                <div className={`w-72 lg:w-2/12 pt-32 md:pt-48 pb-16 min-h-screen bg-[#f1efef] text-gray-500 border text-lg duration-1000  lg:relative lg:left-0 top-0 absolute z-[1] ${menu ? "left-0" : "-left-[1000px]"}`}>
+                <div className={`w-72 lg:w-2/12 pt-6 pb-16 min-h-screen bg-[#f1efef] text-gray-500 border text-lg duration-1000  lg:relative lg:left-0 top-0 absolute z-[1] ${menu ? "left-0" : "-left-[1000px]"}`}>
                     <ul className='menu p-4'>
                         <AiOutlineClose onClick={() => setMenu(false)} className="text-4xl mb-5 lg:hidden"></AiOutlineClose>
                         <li onClick={() => setMenu(false)}>
@@ -57,7 +57,7 @@ const Dashboard = () => {
                         <li onClick={SignOut} className='flex items-center p-1 text-red-500 hover:bg-red-500 hover:text-white'><IoLogOutOutline className='mr-2'></IoLogOutOutline> Logout</li>
                     </ul>
                 </div>
-                <div className="md:px-6 pt-32 md:pt-48 pb-16 w-full lg:w-10/12 min-h-screen bg-[#f4f6f9]">
+                <div className="md:px-6 pt-6 pb-16 w-full lg:w-10/12 min-h-screen bg-[#f4f6f9]">
                     <BiMenu onClick={() => setMenu(true)} className="text-5xl my-2 lg:hidden"></BiMenu>
                     <Outlet></Outlet>
                 </div>

@@ -1,28 +1,13 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
-import { CgMenuGridO, CgProfile } from "react-icons/cg";
-import { FaCartArrowDown, FaHome, FaList } from "react-icons/fa";
-import {
-  IoIosArrowForward,
-  IoIosClose,
-  IoMdAdd,
-  IoMdRemove,
-} from "react-icons/io";
+import { useEffect, useState, useMemo } from "react";
+import { CgProfile } from "react-icons/cg";
+import { FaHome, FaList, FaCartArrowDown } from "react-icons/fa";
+import { IoIosClose, IoMdAdd, IoMdRemove } from "react-icons/io";
 import { IoSearch } from "react-icons/io5";
-import {
-  MdFavoriteBorder,
-  MdFormatListNumberedRtl,
-  MdMenu,
-  MdOutlineFavoriteBorder,
-  MdOutlineShoppingBag,
-} from "react-icons/md";
-import { Swiper, SwiperSlide } from "swiper/react";
-
-// Import Swiper styles
-import "swiper/css";
-import "swiper/css/pagination";
+import { MdFormatListNumberedRtl, MdMenu, MdOutlineFavoriteBorder, MdOutlineShoppingBag } from "react-icons/md";
 import useAuth from "../../Hooks/useAuth";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
 import { Link, useLocation } from "react-router-dom";
+import InstallApp from "./InstallApp";
 import useMainCategories from "../../Hooks/useMainCategories";
 import useCategories from "../../Hooks/useCategories";
 import useSubCategories from "../../Hooks/useSubCategories";
@@ -36,7 +21,6 @@ const Navbar = () => {
   const axiosPublic = useAxiosPublic();
   const { user } = useAuth();
   const [databaseUser] = useDatabaseUser();
-  const [prevScrollPos, setPrevScrollPos] = useState(0);
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [searchText, setSearchText] = useState("");
@@ -78,408 +62,158 @@ const Navbar = () => {
     return subCategories?.filter((item) => item?.category === categoryName) || [];
   }, [subCategories, categoryName]);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollPos = window.scrollY;
-      setPrevScrollPos(currentScrollPos);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const isAdmin = databaseUser?.role === "admin";
+  const closeSearch = () => { setSearch(false); setSearchText(""); };
+  const closeMenu = () => setMenu(false);
+
+  const tabs = [
+    { to: "/", label: "Home", icon: <FaHome /> },
+    isAdmin
+      ? { to: "/dashboard/Admin/sold", label: "Sold", icon: <MdFormatListNumberedRtl />, count: sold?.length }
+      : { to: "/dashboard/purchase", label: "Orders", icon: <FaCartArrowDown />, count: purchased?.length },
+    isAdmin
+      ? { to: "/dashboard/Admin/orders", label: "Ordered", icon: <FaList />, count: purchased?.length }
+      : { to: "/dashboard/cart", label: "Cart", icon: <MdOutlineShoppingBag />, count: cart?.length },
+    {
+      to: user ? "/dashboard" : "/login",
+      label: user ? "Profile" : "Sign in",
+      icon: databaseUser?.image ? <img src={databaseUser.image} alt="" className="h-6 w-6 rounded-full object-cover" /> : <CgProfile />,
+    },
+  ];
+  const headerLinks = [
+    ...(isAdmin ? [] : [{ to: "/dashboard/wishlist", label: "Wishlist", icon: <MdOutlineFavoriteBorder />, count: wish?.length }]),
+    ...tabs.slice(1),
+  ];
+
+  const badge = (n) =>
+    n > 0 && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-wine px-1 text-[10px] font-bold text-white">{n}</span>;
+  const iconBtn = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl hover:bg-wine-tint hover:text-wine";
 
   return (
-    <nav>
-      <div
-        className={`min-h-screen w-full fixed top-0 bg-[#0000006a] px-10 z-[210] ${search ? "block" : "hidden"
-          } duration-500`}
-        onClick={() => setSearch(false)}
-      >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="max-w-4xl w-full bg-white mt-20 mx-auto px-5 pt-12 pb-5 rounded-lg relative"
-        >
-          <button
-            onClick={() => setSearch(false)}
-            className="absolute top-1 right-3 text-2xl shadow-xl shadow-[#0000005b] rounded-full h-10 w-10 z-50"
-          >
-            x
+    <>
+      <header className="sticky top-0 z-[200] border-b border-ink/10 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+        <div className="wrap flex h-16 items-center gap-2 md:h-20 md:gap-4">
+          <button className={iconBtn} onClick={() => setMenu(true)} aria-label="Open menu"><MdMenu /></button>
+          <Link to="/" className="flex shrink-0 items-center gap-2">
+            <img src="/icons/mark.png" alt="" className="h-10 w-10 md:h-12 md:w-12" />
+            <span className="font-display text-base font-extrabold uppercase leading-none tracking-tight md:text-xl">
+              All About <span className="text-wine">Craft BD</span>
+            </span>
+          </Link>
+          <button onClick={() => setSearch(true)} className="ml-auto hidden h-11 max-w-md flex-1 items-center gap-2 rounded-full bg-mist px-4 text-left text-ink/55 md:flex">
+            <IoSearch /> Search resin, molds, flowers
           </button>
-          <input
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            className="w-full z-40 text-lg p-1 border rounded"
-            type="text"
-            name=""
-            id=""
-            placeholder="Search On All About Craft BD"
-          />
-          <div>
-            {searchProducts &&
-              searchProducts?.map((product) => (
-                <Link
-                  key={product?._id}
-                  className="p-2 border-b hover:text-[#ffffff] hover:bg-[#B1B4DD] flex duration-200 line-clamp-1"
-                  onClick={() => {
-                    setSearchText("");
-                    setSearch(false);
-                  }}
-                  to={`products/${product?.name}`}
-                >
-                  {/* Product Image */}
-                  <img
-                    src={product?.images?.[0]} // Assuming `image` is the property containing the image URL
-                    alt={product?.name}
-                    className="w-10 h-10 object-cover rounded-md mr-2" // Adjust as necessary
-                  />
-
-                  {/* Product Name */}
-                  <span>{product?.name}</span>
-                </Link>
-              ))}
-          </div>
-        </div>
-      </div>
-      <div className={`fixed top-0 w-full z-[200]`}>
-        {/* top nav */}
-        <ul
-          className={`w-full bg-white text-center font-bold text-[13.5px] md:text-xl lg:text-2xl ${prevScrollPos > 100
-            ? "max-h-0"
-            : "max-h-[500px] border-b-4 border-[#B1ECD7]"
-            } duration-500`}
-        >
-          <Swiper
-            slidesPerView={3} // Default number of slides to show
-            spaceBetween={0} // Space between slides
-            className="mySwiper"
-          >
-            {mainCategories?.map((category, idx) => (
-              <SwiperSlide
-                key={category?._id}
-                className={`flex-shrink-0 w-1/2 md:w-1/3 lg:w-1/4 py-2 ${idx % 3 === 0
-                  ? "bg-[#C4ACC2]"
-                  : idx % 3 === 1
-                    ? "bg-[#c5eac5]"
-                    : "bg-[#B1B4DD]"
-                  }`}
-              >
-                <Link
-                  onClick={() => setMenu(false)}
-                  to={`/products?maincategory=${category?._id}`}
-                  className="line-clamp-1 playfair"
-                >
-                  <div className="flex items-center justify-center">
-                    <p>{category?.name}</p>
-                    <IoIosArrowForward className="md:ml-1 text-[13.5px] text-lg md:text-2xl lg:text-3xl" />
-                  </div>
-                </Link>
-              </SwiperSlide>
+          <button className={`${iconBtn} ml-auto md:hidden`} onClick={() => setSearch(true)} aria-label="Search"><IoSearch /></button>
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Account">
+            {headerLinks.map((t) => (
+              <Link key={t.label} to={t.to} aria-label={t.label} title={t.label} className={iconBtn}>
+                <span className="relative">{t.icon}{badge(t.count)}</span>
+              </Link>
             ))}
-          </Swiper>
-        </ul>
-
-        <div className="relative z-[100]">
-          <div className="w-full py-1 bg-white">
-            <ul className="flex justify-between text-lg w-[95%] mx-auto max-w-[1400px]">
-              <li className="flex items-center space-x-2 md:space-x-5 lg:space-x-10 text-2xl md:text-3xl">
-                <MdMenu onClick={() => setMenu(!menu)} />
-                <IoSearch className="block" onClick={() => setSearch(true)} />
-              </li>
-              <li className="text-4xl font-semibold noto-serif">
-                <Link to={"/"}>
-                  <img
-                    className="h-[45px] md:h-16"
-                    src="/images/logo&icons/logo.png"
-                    alt=""
-                  />
-                </Link>
-              </li>
-              <li className="hidden lg:flex items-center space-x-2 md:space-x-5 text-2xl md:text-3xl">
-                {user ? (
-                  <div>
-                    {databaseUser?.role == "user" && (
-                      <Link to={"/dashboard/wishlist"} className="relative">
-                        <MdOutlineFavoriteBorder className="" />
-                        <sup className="absolute text-xs font-bold right-0 -top-1 text-[#e846db]">
-                          {wish?.length || 0}
-                        </sup>
-                      </Link>
-                    )}
-                  </div>
-                ) : (
-                  <Link to={"/signup"}>
-                    <CgProfile />
-                  </Link>
-                )}
-                {databaseUser?.role === "admin" ? (
-                  <Link to={"/dashboard/Admin/orders"}>
-                    <div className="relative pb-0.5">
-                      <FaList className="" />
-                      <sup className="absolute text-xs font-bold -right-1.5 -top-2 text-[#e846db]">
-                        {purchased?.length || 0}
-                      </sup>
-                    </div>
-                  </Link>
-                ) : (
-                  <Link to={"/dashboard/cart"} className="relative">
-                    <MdOutlineShoppingBag />
-                    <sup className="absolute text-xs font-bold right-0 -top-1 text-[#e846db]">
-                      {cart?.length || 0}
-                    </sup>
-                  </Link>
-                )}
-              </li>
-              <li className="flex lg:hidden items-center justify-between text-2xl md:text-3xl space-x-2">
-                {databaseUser?.role === "admin" ?
-                  (
-                    <Link to={"/dashboard/Admin/orders"}>
-                      <div className="relative pb-0.5">
-                        <FaList className="" />
-                        <sup className="absolute text-xs font-bold -right-1.5 -top-2 text-[#e846db]">
-                          {purchased?.length || 0}
-                        </sup>
-                      </div>
-                    </Link>
-                  )
-                  :
-                  (
-                    <>
-                      <Link to={"/dashboard/wishlist"}>
-                        <div className="relative">
-                          <MdFavoriteBorder className="text-2xl mx-auto" />
-                          <sup className="absolute text-xs font-bold left-2/3 -top-1.5 text-[#e846db]">
-                            {wish?.length || 0}
-                          </sup>
-                        </div>
-                      </Link>
-                      <Link to={"/dashboard/cart"} className="relative">
-                        <MdOutlineShoppingBag />
-                        <sup className="absolute text-xs font-bold right-0 -top-1 text-[#e846db]">
-                          {cart?.length || 0}
-                        </sup>
-                      </Link>
-                    </>
-                  )}
-              </li>
-            </ul>
-          </div>
-          <img
-            className="w-full -mt-[0.8px] md:-mt-0.5"
-            src="/images/nav/nav_bottom_img.png"
-            alt=""
-          />
+          </nav>
         </div>
-      </div>
-      <div
-        onClick={() => setMenu(!menu)}
-        className={`fixed top-0 ${menu ? "left-0" : "-left-[3000px]"
-          } transition-all duration-1000 bg-[#0000005d] w-full h-full text-white z-[300]`}
-      >
-        <div
-          onClick={(e_) => e_.stopPropagation()}
-          className="max-w-80 w-full h-full bg-[#fff] text-black"
-        >
-          <div className="flex justify-end">
-            <IoIosClose
-              className="text-5xl text-right"
-              onClick={() => setMenu(!menu)}
-            />
-          </div>
-          <ul className="mt-5">
-            {mainCategories?.map((mCategory) => (
-              <li
-                key={mCategory?._id}
-                className="w-full border-b-2 border-gray-200"
-              >
-                <div className="w-full text-lg  p-2 flex items-center justify-between px-5 py-2">
-                  <Link
-                    onClick={() => setMenu(!menu)}
-                    to={`/products?maincategory=${mCategory?._id}`}
-                  >
-                    {mCategory?.name}
-                  </Link>
-                  <div
-                    className={`${categories?.find(
-                      (item) => item?.mainCategory == mCategory?.name
-                    ) || "hidden"
-                      }`}
-                  >
-                    {openMainCategory == mCategory?._id ? (
-                      <IoMdRemove
-                        onClick={() => {
-                          setMainCategoryName("");
-                          setOpenMainCategory(null);
-                        }}
-                      />
-                    ) : (
-                      <IoMdAdd
-                        onClick={() => {
-                          setMainCategoryName(mCategory?.name);
-                          setOpenMainCategory(mCategory?._id);
-                        }}
-                      />
-                    )}
-                  </div>
-                </div>
-                {openMainCategory == mCategory?._id && (
-                  <ul className="bg-gray-100">
-                    {SearchCategory?.map((cCategory) => (
-                      <li key={cCategory?._id} className="">
-                        <div className="pl-8 pr-5 w-full text-lg  py-1 flex items-center justify-between border-b">
-                          <Link
-                            onClick={() => setMenu(!menu)}
-                            to={`/products?category=${cCategory?._id}`}
-                          >
-                            {cCategory?.name}
-                          </Link>
-                          <div
-                            className={`${subCategories?.find(
-                              (item) => item?.category == cCategory?.name
-                            ) || "hidden"
-                              }`}
-                          >
-                            {openCategory == cCategory?._id ? (
-                              <IoMdRemove
-                                onClick={() => {
-                                  setCategoryName("");
-                                  setOpenCategory(null);
-                                }}
-                              />
-                            ) : (
-                              <IoMdAdd
-                                onClick={() => {
-                                  setCategoryName(cCategory?.name);
-                                  setOpenCategory(cCategory?._id);
-                                }}
-                              />
-                            )}
-                          </div>
-                        </div>
-                        {openCategory == cCategory?._id && (
-                          <ul className="">
-                            {SearchSubCategory?.map((subCategory) => (
-                              <li
-                                key={subCategory?._id}
-                                className="pl-12 border-b py-1"
-                              >
-                                <Link
-                                  onClick={() => setMenu(!menu)}
-                                  to={`/products?subcategory=${subCategory?._id}`}
-                                >
-                                  {subCategory?.name}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <div className="lg:hidden">
-        <div className={`fixed bottom-0 w-full bg-[#C4ACC2] z-[200]`}>
-          <ul className="max-w-[1400px] mx-auto flex justify-around items-center py-0.5 text-xs font-semibold leading-[0.7] text-black">
-            <li>
-              <Link
-                to={"/"}
-                className={`${pathname === "/" && "text-slate-200"}`}
-              >
-                <FaHome className="text-2xl mx-auto" /> Home
+        <ul className="no-bar wrap flex gap-2 overflow-x-auto pb-2">
+          {mainCategories?.map((c) => (
+            <li key={c?._id} className="shrink-0">
+              <Link to={`/products?maincategory=${c?._id}`} className="block rounded-full border border-ink/10 px-4 py-1.5 text-sm font-semibold hover:border-wine hover:bg-wine-tint hover:text-wine">
+                {c?.name}
               </Link>
             </li>
-            <li>
-              {databaseUser?.role === "admin" ? (
-                <Link
-                  to={"/dashboard/Admin/sold"}
-                  className={`${pathname === "/dashboard/Admin/sold" && "text-slate-200"
-                    }`}
-                >
-                  <div className="relative pb-0.5">
-                    <MdFormatListNumberedRtl className="text-xl mx-auto" />
-                    <sup className="absolute text-xs font-bold left-2/3 -top-2 text-[#e846db]">
-                      {sold?.length || 0}
-                    </sup>
-                  </div>
-                  Sold
+          ))}
+        </ul>
+      </header>
+
+      {search && (
+        <div className="fixed inset-0 z-[310] bg-ink/50 p-4" onClick={closeSearch}>
+          <div onClick={(e) => e.stopPropagation()} className="mx-auto mt-4 flex max-h-[80vh] max-w-2xl flex-col rounded-3xl bg-white p-4 md:mt-16">
+            <div className="flex gap-2">
+              <input autoFocus value={searchText} onChange={(e) => setSearchText(e.target.value)} onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+                className="h-12 w-full rounded-full bg-mist px-5 text-base" placeholder="Search All About Craft BD" aria-label="Search products" />
+              <button onClick={closeSearch} className={iconBtn} aria-label="Close search"><IoIosClose className="text-4xl" /></button>
+            </div>
+            <div className="mt-3 overflow-y-auto">
+              {searchProducts && searchProducts.map((p) => (
+                <Link key={p?._id} to={`/products/${p?.name}`} onClick={closeSearch} className="flex items-center gap-3 rounded-xl p-2 hover:bg-wine-tint">
+                  <img src={p?.images?.[0]} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                  <span className="line-clamp-1 font-medium">{p?.name}</span>
                 </Link>
-              ) : (
-                <Link
-                  to={"/dashboard/purchase"}
-                  className={`${pathname === "/dashboard/purchase" && "text-slate-200"
-                    }`}
-                >
-                  <div className="relative">
-                    <FaCartArrowDown className="text-2xl mx-auto" />
-                    <sup className="absolute text-xs font-bold left-2/3 -top-1 text-[#e846db]">
-                      {purchased?.length || 0}
-                    </sup>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div onClick={closeMenu} className={`fixed inset-0 z-[300] bg-ink/50 transition-opacity ${menu ? "visible opacity-100" : "invisible opacity-0"}`}>
+        <div onClick={(e) => e.stopPropagation()} className={`h-full w-[85%] max-w-80 overflow-y-auto bg-white transition-transform duration-300 ${menu ? "translate-x-0" : "-translate-x-full"}`}>
+          <div className="flex items-center justify-between border-b p-3">
+            <p className="font-display text-xl font-bold">Categories</p>
+            <button className={iconBtn} onClick={closeMenu} aria-label="Close menu"><IoIosClose className="text-4xl" /></button>
+          </div>
+          <ul>
+            {mainCategories?.map((m) => {
+              const open = openMainCategory === m?._id;
+              return (
+                <li key={m?._id} className="border-b border-ink/10">
+                  <div className="flex items-center justify-between pl-4 pr-1">
+                    <Link onClick={closeMenu} to={`/products?maincategory=${m?._id}`} className="flex-1 py-3 text-lg font-semibold">{m?.name}</Link>
+                    {categories?.some((c) => c?.mainCategory === m?.name) && (
+                      <button className={iconBtn} aria-expanded={open} aria-label={`More in ${m?.name}`}
+                        onClick={() => { setMainCategoryName(open ? "" : m?.name); setOpenMainCategory(open ? null : m?._id); }}>
+                        {open ? <IoMdRemove /> : <IoMdAdd />}
+                      </button>
+                    )}
                   </div>
-                  Purchased
-                </Link>
-              )}
-            </li>
-            <li>
-              {databaseUser?.role === "admin" ? (
-                <Link
-                  to={"/dashboard/Admin/orders"}
-                  className={`${pathname === "/dashboard/Admin/orders" && "text-slate-200"
-                    }`}
-                >
-                  <div className="relative pb-0.5">
-                    <FaList className="text-xl mx-auto" />
-                    <sup className="absolute text-xs font-bold left-2/3 -top-2 text-[#e846db]">
-                      {purchased?.length || 0}
-                    </sup>
-                  </div>
-                  Ordered
-                </Link>
-              ) : (
-                <Link
-                  to={"/dashboard/cart"}
-                  className={`${pathname === "/dashboard/cart" && "text-slate-200"
-                    }`}
-                >
-                  <div className="relative">
-                    <MdOutlineShoppingBag className="text-2xl mx-auto" />
-                    <sup className="absolute text-xs font-bold left-2/3 -top-1 text-[#e846db]">
-                      {cart?.length || 0}
-                    </sup>
-                  </div>
-                  My Cart
-                </Link>
-              )}
-            </li>
-            <li className={`${pathname === "/dashboard" && "text-slate-200"}`}>
-              {user ? (
-                <Link to={"/dashboard"} className=" text-sm">
-                  {databaseUser?.image ? (
-                    <img
-                      className="h-6 rounded-full mx-auto relative top-0.5"
-                      src={databaseUser?.image}
-                      alt={`${databaseUser?.name?.slice(0, 5)}...`}
-                    />
-                  ) : (
-                    <CgProfile className="text-2xl mx-auto" />
+                  {open && (
+                    <ul className="bg-mist">
+                      {SearchCategory.map((c) => {
+                        const subOpen = openCategory === c?._id;
+                        return (
+                          <li key={c?._id}>
+                            <div className="flex items-center justify-between pl-8 pr-1">
+                              <Link onClick={closeMenu} to={`/products?category=${c?._id}`} className="flex-1 py-2.5">{c?.name}</Link>
+                              {subCategories?.some((x) => x?.category === c?.name) && (
+                                <button className={iconBtn} aria-expanded={subOpen} aria-label={`More in ${c?.name}`}
+                                  onClick={() => { setCategoryName(subOpen ? "" : c?.name); setOpenCategory(subOpen ? null : c?._id); }}>
+                                  {subOpen ? <IoMdRemove /> : <IoMdAdd />}
+                                </button>
+                              )}
+                            </div>
+                            {subOpen && (
+                              <ul>
+                                {SearchSubCategory.map((x) => (
+                                  <li key={x?._id}><Link onClick={closeMenu} to={`/products?subcategory=${x?._id}`} className="block py-2.5 pl-12 text-ink/75">{x?.name}</Link></li>
+                                ))}
+                              </ul>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
-                </Link>
-              ) : (
-                <Link
-                  to={"/signup"}
-                  className={`${pathname === "/login" && "text-slate-200"}`}
-                >
-                  <CgProfile className="text-2xl mx-auto" />
-                </Link>
-              )}
-              Profile
-            </li>
+                </li>
+              );
+            })}
           </ul>
+          <div className="p-4"><InstallApp /></div>
         </div>
       </div>
-    </nav>
+
+      <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-[200] border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <ul className="grid grid-cols-4">
+          {tabs.map((t) => {
+            const active = pathname === t.to;
+            return (
+              <li key={t.label}>
+                <Link to={t.to} aria-current={active ? "page" : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${active ? "text-wine" : "text-ink/60"}`}>
+                  <span className={`relative grid h-7 w-14 place-items-center rounded-full text-2xl ${active ? "bg-wine-tint" : ""}`}><span className="relative">{t.icon}{badge(t.count)}</span></span>
+                  {t.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 };
 

@@ -87,7 +87,7 @@ export default function CartItem({ product, reload, message, isGrouped }) {
       text: `Remove "${product?.name}${variantText}" from cart?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, remove it!",
     }).then((result) => {
@@ -187,7 +187,7 @@ export default function CartItem({ product, reload, message, isGrouped }) {
         <div className="flex-1 min-w-0">
           {/* Name and Variant - Clickable */}
           <div onClick={handleNavigateToProduct} className="cursor-pointer">
-            <h3 className="font-semibold text-gray-900 hover:text-blue-600 transition text-sm line-clamp-1">
+            <h3 className="font-semibold text-gray-900 hover:text-wine transition text-sm line-clamp-1">
               {product?.name}
             </h3>
 
@@ -235,7 +235,7 @@ export default function CartItem({ product, reload, message, isGrouped }) {
                 max={product.quantity}
                 value={quantity}
                 onChange={(e) => handleInputChange(e.target.value)}
-                className="w-10 h-7 text-center font-semibold text-xs text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-10 h-7 text-center font-semibold text-xs text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-1 focus:ring-wine"
               />
               <button
                 onClick={() => handleQuantityChange(1)}

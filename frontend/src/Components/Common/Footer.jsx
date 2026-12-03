@@ -1,43 +1,29 @@
 import { FaFacebook } from "react-icons/fa";
 import { Link } from "react-router-dom";
-import Swal from "sweetalert2";
+import InstallApp from "./InstallApp";
 
 export default function Footer() {
-    const handleSubscribe = (e) => {
-        e.preventDefault();
-        Swal.fire({
-            position: "top-end",
-            icon: "success",
-            title: "You subscribed successfully 🙂🙂🙂",
-            showConfirmButton: false,
-            timer: 1500
-        });
-        const form = e.target;
-        form.email.value = '';
-    }
-
-    return (
-        <footer className="bg-gray-200 pb-16 lg:pb-0 py-5">
-            <div className="max-w-[90%] 2xl:max-w-7xl mx-auto">
-                <img className='max-h-40 lg:max-h-52 mx-auto' src="/images/logo&icons/tukitaki-logo-08.png" alt="" />
-                <div className="flex md:justify-center md:text-center">
-                    <div className="space-y-5">
-                        <h2 className="text-2xl text-[#303049] font-semibold border-l-4 pl-1 lg:pl-0 md:border-none border-[#885283]">Contact Us</h2>
-                        <div className="text-[#747474] space-y-2">
-                            <p>Khilgaon, Dhaka, Banglasesh</p>
-                            <p>Call Us: <span className="text-[#303049] font-bold">+8801332043604</span></p>
-                            <p>allaboutcraftbd@gmail.com</p>
-                        </div>
-                    </div>
-                </div>
-                <div className="flex md:justify-center mt-3">
-                    <Link to={"https://www.facebook.com/AllaboutcraftBD"} className="flex items-center font-bold"><FaFacebook className="text-2xl mr-1" />Facebook</Link>
-                </div>
-                <div>
-                    <hr />
-                    <p className="text-center text-lg py-5">All Copyright © 2025 <span className="text-[#885283]">All About Craft BD</span></p>
-                </div>
-            </div>
-        </footer>
-    )
+  return (
+    <footer className="bg-ink pb-24 pt-10 text-white/75 lg:pb-10">
+      <div className="wrap grid gap-8 md:grid-cols-3">
+        <div>
+          <p className="font-display text-2xl font-extrabold uppercase text-white">All About <span className="text-coral">Craft BD</span></p>
+          <p lang="bn" className="mt-2">বাংলাদেশের সর্বপ্রথম এবং সবচেয়ে জনপ্রিয় আর্ট রেজিন।</p>
+        </div>
+        <div className="space-y-2">
+          <p className="font-semibold text-white">Contact us</p>
+          <p>Khilgaon, Dhaka, Bangladesh</p>
+          <p><a className="hover:text-white hover:underline" href="tel:+8801332043604">+880 1332-043604</a></p>
+          <p><a className="hover:text-white hover:underline" href="mailto:allaboutcraftbd@gmail.com">allaboutcraftbd@gmail.com</a></p>
+          <p><a className="inline-flex items-center gap-2 hover:text-white hover:underline" href="https://www.facebook.com/AllaboutcraftBD" target="_blank" rel="noreferrer"><FaFacebook /> Facebook</a></p>
+        </div>
+        <div className="space-y-3">
+          <Link to="/products" className="block hover:text-white hover:underline">All products</Link>
+          <Link to="/dashboard" className="block hover:text-white hover:underline">My account</Link>
+          <InstallApp />
+        </div>
+      </div>
+      <p className="wrap mt-8 border-t border-white/10 pt-5 text-sm">© {new Date().getFullYear()} All About Craft BD</p>
+    </footer>
+  );
 }

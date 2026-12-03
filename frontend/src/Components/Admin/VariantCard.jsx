@@ -153,7 +153,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                 </label>
                 <input
                     type="text"
-                    className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-blue-500 focus:outline-none"
+                    className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
                     value={variant.name}
                     onChange={(e) => handleFieldChange('name', e.target.value)}
                     required
@@ -170,7 +170,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                     </label>
                     <input
                         type="number"
-                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-blue-500 focus:outline-none"
+                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
                         value={variant.price}
                         onChange={(e) => handleFieldChange('price', e.target.value)}
                         required
@@ -185,7 +185,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                     </label>
                     <input
                         type="number"
-                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-blue-500 focus:outline-none"
+                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
                         value={variant.cost}
                         onChange={(e) => handleFieldChange('cost', e.target.value)}
                         required
@@ -200,7 +200,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                     </label>
                     <input
                         type="number"
-                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-blue-500 focus:outline-none"
+                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
                         value={variant.quantity}
                         onChange={(e) => handleFieldChange('quantity', e.target.value)}
                         required
@@ -215,7 +215,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                     </label>
                     <input
                         type="number"
-                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-blue-500 focus:outline-none"
+                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
                         value={variant.discount}
                         onChange={(e) => handleFieldChange('discount', e.target.value)}
                         min="0"
@@ -243,7 +243,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                 {/* Existing Images (for selected existing products) */}
                 {variant.existingImages && variant.existingImages.length > 0 && (
                     <div className="mb-3">
-                        <p className="text-xs text-gray-600 mb-2 bg-blue-50 p-2 rounded border border-blue-200">
+                        <p className="text-xs text-gray-600 mb-2 bg-wine-tint p-2 rounded border border-wine-tint">
                             📸 Existing Product Images
                         </p>
                         <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
@@ -291,7 +291,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                 )}
 
                 {/* Upload Button */}
-                <label className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition">
+                <label className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-wine hover:bg-wine-tint transition">
                     <FaImage className="text-gray-500" />
                     <span className="text-sm text-gray-600">
                         {imagePreviewsLocal.length > 0 ? 'Add More Images' : 'Upload Images'}
@@ -335,7 +335,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                                 />
                                 <input
                                     type="text"
-                                    className="p-2 rounded bg-gray-100 flex-1 border border-gray-300 focus:border-blue-500 focus:outline-none"
+                                    className="p-2 rounded bg-gray-100 flex-1 border border-gray-300 focus:border-wine focus:outline-none"
                                     value={value}
                                     onChange={(e) => handleAttributeChange(key, e.target.value)}
                                     placeholder="Value"

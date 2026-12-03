@@ -89,7 +89,7 @@ const UpdateMainCategory = ({ category, refetch }) => {
       text: "You won't be able to revert this!",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, delete it!",
     }).then((result) => {
@@ -113,7 +113,7 @@ const UpdateMainCategory = ({ category, refetch }) => {
       <div className={`flex space-x-3 mt-5 ${edit && "hidden"}`}>
         <button
           onClick={() => setEdit(true)}
-          className="text-white text-lg bg-[#C480CF] hover:bg-[#cb63db] py-1 px-4 rounded-[30px] font-bold duration-500 raleway"
+          className="text-white text-lg bg-wine hover:bg-wine py-1 px-4 rounded-[30px] font-bold duration-500 raleway"
         >
           Edit
         </button>
@@ -155,7 +155,7 @@ const UpdateMainCategory = ({ category, refetch }) => {
         </div>
         <button
           type="submit"
-          className={`text-white text-lg bg-[#C480CF] hover:bg-[#cb63db] py-1 px-4 rounded-[30px] font-bold duration-500 raleway`}
+          className={`text-white text-lg bg-wine hover:bg-wine py-1 px-4 rounded-[30px] font-bold duration-500 raleway`}
         >
           <span>{loader ? "Updating..." : "Update"}</span>
           {loader && (

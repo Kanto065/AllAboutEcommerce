@@ -59,7 +59,7 @@ export default function Cart({ id }) {
                 Swal.fire({
                     icon: 'warning',
                     text: err.response.data.error,
-                    confirmButtonColor: '#3085d6'
+                    confirmButtonColor: '#7d2249'
                 });
             } else {
                 Swal.fire({
@@ -70,8 +70,8 @@ export default function Cart({ id }) {
         }
     };
     return (
-        <div className="bg-[#1E93D1] text-white rounded-full p-1 text-xl md:text-3xl">
-            <IoMdAdd onClick={handleCart} />
-        </div>
+        <button type="button" onClick={handleCart} aria-label="Add to cart" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wine text-2xl text-white transition hover:bg-wine-dark active:scale-90">
+            <IoMdAdd />
+        </button>
     )
 }

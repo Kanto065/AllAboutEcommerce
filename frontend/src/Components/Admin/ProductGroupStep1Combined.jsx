@@ -273,7 +273,7 @@ export default function ProductGroupStep1Combined({
                     </label>
                     <input
                         type="text"
-                        className="w-full p-2 rounded bg-gray-200 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full p-2 rounded bg-gray-200 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-wine"
                         value={sharedInfo.productGroupName}
                         onChange={(e) => handleChange('productGroupName', e.target.value)}
                         placeholder="e.g., Alcohol Ink - Blue"
@@ -377,7 +377,7 @@ export default function ProductGroupStep1Combined({
                         <label className="text-lg font-medium block mb-2">
                             Product Group Images <span className="text-red-500">*</span>
                         </label>
-                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition">
+                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-wine transition">
                             <input
                                 type="file"
                                 multiple
@@ -469,7 +469,7 @@ export default function ProductGroupStep1Combined({
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded mb-6">
                     <div>
                         <p className="text-sm text-gray-600">Total Variants</p>
-                        <p className="text-2xl font-bold text-blue-600">{variants.length}</p>
+                        <p className="text-2xl font-bold text-wine">{variants.length}</p>
                     </div>
                     <div>
                         <p className="text-sm text-gray-600">Total Quantity</p>
@@ -477,7 +477,7 @@ export default function ProductGroupStep1Combined({
                     </div>
                     <div>
                         <p className="text-sm text-gray-600">Price Range</p>
-                        <p className="text-2xl font-bold text-purple-600">
+                        <p className="text-2xl font-bold text-wine">
                             {minPrice === maxPrice ? `৳${minPrice}` : `৳${minPrice} - ৳${maxPrice}`}
                         </p>
                     </div>
@@ -498,7 +498,7 @@ export default function ProductGroupStep1Combined({
                                 type="button"
                                 onClick={() => setActiveTab(index)}
                                 className={`relative px-4 py-3 font-medium whitespace-nowrap transition rounded-t-lg border-t-2 border-x-2 ${activeTab === index
-                                    ? 'bg-white text-blue-600 border-blue-500 border-b-white -mb-0.5 z-10'
+                                    ? 'bg-white text-wine border-wine border-b-white -mb-0.5 z-10'
                                     : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
                                     }`}
                             >
@@ -566,7 +566,7 @@ export default function ProductGroupStep1Combined({
                 </button>
                 <button
                     type="submit"
-                    className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition flex items-center justify-center gap-2 min-w-[150px]"
+                    className="px-6 py-2 bg-wine text-white rounded hover:bg-wine transition flex items-center justify-center gap-2 min-w-[150px]"
                     disabled={loading}
                 >
                     {loading ? (

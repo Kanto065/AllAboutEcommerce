@@ -32,7 +32,7 @@ export default function AllTopSells() {
       text: `You want to add "${add?.name}" to Top Sells!`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes!",
     }).then((result) => {
@@ -70,7 +70,7 @@ export default function AllTopSells() {
   //     text: `You want to change position on ${position} for "${product?.name}"!`,
   //     icon: "warning",
   //     showCancelButton: true,
-  //     confirmButtonColor: "#3085d6",
+  //     confirmButtonColor: "#7d2249",
   //     cancelButtonColor: "#d33",
   //     confirmButtonText: "Yes!",
   //   }).then((result) => {
@@ -99,7 +99,7 @@ export default function AllTopSells() {
       text: "You won't be able to revert this!",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, delete it!",
     }).then((result) => {
@@ -129,24 +129,24 @@ export default function AllTopSells() {
         <ul className="w-full my-10 px-x overflow-auto flex justify-center space-x-2">
           <li
             onClick={() => setTyp("Featured")}
-            className={`px-5 py-2 bg-[#bb5fcb] text-white rounded-lg hover:bg-[#9b2dae] transition ${
-              typ === "Featured" && "bg-[#9b2dae]"
+            className={`px-5 py-2 bg-wine text-white rounded-lg hover:bg-wine transition ${
+              typ === "Featured" && "bg-wine"
             }`}
           >
             Featured
           </li>
           <li
             onClick={() => setTyp("Flash Sale")}
-            className={`px-5 py-2 bg-[#bb5fcb] text-white rounded-lg hover:bg-[#9b2dae] transition ${
-              typ === "Flash Sale" && "bg-[#9b2dae]"
+            className={`px-5 py-2 bg-wine text-white rounded-lg hover:bg-wine transition ${
+              typ === "Flash Sale" && "bg-wine"
             }`}
           >
             Flash Sale
           </li>
           <li
             onClick={() => setTyp("New arrivals")}
-            className={`px-5 py-2 bg-[#bb5fcb] text-white rounded-lg hover:bg-[#9b2dae] transition ${
-              typ === "New arrivals" && "bg-[#9b2dae]"
+            className={`px-5 py-2 bg-wine text-white rounded-lg hover:bg-wine transition ${
+              typ === "New arrivals" && "bg-wine"
             }`}
           >
             New arrivals
@@ -185,7 +185,7 @@ export default function AllTopSells() {
         {add && (
           <button
             onClick={handleTopSells}
-            className="px-5 py-2 bg-[#bb5fcb] text-white rounded-lg hover:bg-[#aa42bd] transition"
+            className="px-5 py-2 bg-wine text-white rounded-lg hover:bg-wine transition"
           >
             Add to Top Sells
           </button>
@@ -209,7 +209,7 @@ export default function AllTopSells() {
                 <td className="py-3 px-6 text-left flex w-80">
                   <Link
                     to={`/products/${product?.name}`}
-                    className="flex items-start hover:text-blue-600"
+                    className="flex items-start hover:text-wine"
                   >
                     {product?.images?.length > 0 ? (
                       <img

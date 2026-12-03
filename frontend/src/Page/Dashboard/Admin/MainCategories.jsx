@@ -90,7 +90,7 @@ const MainCategories = () => {
                 <h3 className="text-3xl font-medium">All Main Categories</h3>
                 <button
                     onClick={() => setAdd(true)}
-                    className={`text-white text-lg bg-[#C480CF] hover:bg-[#cb63db] py-1 px-4 rounded-[30px] font-bold duration-500 raleway ${add && 'hidden'}`}
+                    className={`text-white text-lg bg-wine hover:bg-wine py-1 px-4 rounded-[30px] font-bold duration-500 raleway ${add && 'hidden'}`}
                 >
                     Add One
                 </button>
@@ -121,7 +121,7 @@ const MainCategories = () => {
                                 required
                             />
                         </div>
-                        <button type="submit" className={`text-white text-lg bg-[#C480CF] hover:bg-[#cb63db] py-1 px-4 rounded-[30px] font-bold duration-500 raleway`}>
+                        <button type="submit" className={`text-white text-lg bg-wine hover:bg-wine py-1 px-4 rounded-[30px] font-bold duration-500 raleway`}>
                             <span>{loader ? 'Adding...' : 'Add'}</span>
                             {loader && <p className="border-t rounded-xl border-black border-solid w-4 h-4 animate-spin ml-2"></p>}
                         </button>

@@ -474,10 +474,10 @@ const ProductDetails = () => {
 
   if (!productData) {
     return (
-      <div className="max-w-[95%] 2xl:max-w-7xl mx-auto pt-32 pb-10">
+      <div className="max-w-[95%] 2xl:max-w-7xl mx-auto pt-6 pb-10">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <div className="w-16 h-16 border-4 border-wine border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
             <p className="text-gray-600">Loading product...</p>
           </div>
         </div>
@@ -531,7 +531,7 @@ const ProductDetails = () => {
   };
 
   return (
-    <div className="max-w-[95%] 2xl:max-w-7xl mx-auto pt-32 md:pt-48 pb-10">
+    <div className="max-w-[95%] 2xl:max-w-7xl mx-auto pt-6 pb-10">
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Left - Product Images */}
         <div className="flex-1 w-full mx-auto">
@@ -595,13 +595,13 @@ const ProductDetails = () => {
           </div>
 
           {/* Thumbnails */}
-          <div className="flex justify-center items-center space-x-2 overflow-x-auto lg:space-x-2">
+          <div className="no-bar flex items-center space-x-2 overflow-x-auto pb-1">
             {displayImages?.map((media, idx) =>
               isVideo(media) ? (
                 <video
                   key={idx}
                   src={media}
-                  className={`w-12 h-12 object-cover rounded-lg cursor-pointer border-2 ${selectedImageIndex === idx ? "border-blue-600" : "border-gray-300"
+                  className={`h-14 w-14 shrink-0 object-cover rounded-lg cursor-pointer border-2 ${selectedImageIndex === idx ? "border-wine" : "border-gray-300"
                     }`}
                   onClick={() => {
                     handleThumbnailClick(idx);
@@ -614,7 +614,7 @@ const ProductDetails = () => {
                   key={idx}
                   src={media}
                   alt={`Thumbnail ${idx}`}
-                  className={`w-12 h-12 object-cover rounded-lg cursor-pointer border-2 ${selectedImageIndex === idx ? "border-blue-600" : "border-gray-300"
+                  className={`h-14 w-14 shrink-0 object-cover rounded-lg cursor-pointer border-2 ${selectedImageIndex === idx ? "border-wine" : "border-gray-300"
                     }`}
                   onClick={() => {
                     handleThumbnailClick(idx);
@@ -705,7 +705,7 @@ const ProductDetails = () => {
                       const newQty = Math.max(0, Math.min(currentVariant.quantity, numValue));
                       handleVariantQuantityChange(currentVariant._id, newQty);
                     }}
-                    className="w-16 h-10 text-center font-semibold text-base text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-16 h-10 text-center font-semibold text-base text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-2 focus:ring-wine"
                   />
                   <button
                     onClick={() => {
@@ -768,7 +768,7 @@ const ProductDetails = () => {
                       const newQty = Math.max(0, Math.min(displayQuantity, numValue));
                       setOrderQuantity(newQty);
                     }}
-                    className="w-16 h-10 text-center font-semibold text-base text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-16 h-10 text-center font-semibold text-base text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-2 focus:ring-wine"
                   />
                   <button
                     onClick={() => setOrderQuantity(Math.min(displayQuantity, orderQuantity + 1))}
@@ -940,7 +940,7 @@ const ProductDetails = () => {
               <div key={index} className="bg-white rounded-lg p-5 shadow-sm hover:shadow-md transition">
                 <div className="flex items-start gap-4">
                   <div className="flex-shrink-0">
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                    <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-wine rounded-full flex items-center justify-center text-white font-bold text-lg">
                       {review.userName?.[0] || 'U'}
                     </div>
                   </div>
@@ -1006,7 +1006,7 @@ const ProductDetails = () => {
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
               placeholder="Share your experience with this product..."
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wine focus:border-transparent resize-none"
               rows="4"
             />
           </div>
@@ -1017,7 +1017,7 @@ const ProductDetails = () => {
               type="file"
               accept="image/*"
               onChange={handleImageChange}
-              className="w-full p-3 border border-gray-300 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+              className="w-full p-3 border border-gray-300 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-wine-tint file:text-wine hover:file:bg-wine-tint cursor-pointer"
             />
           </div>
 

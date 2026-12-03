@@ -392,7 +392,7 @@ export default function UpdateProduct() {
         return (
             <div className="py-5 flex items-center justify-center min-h-screen">
                 <div className="text-center">
-                    <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <div className="w-16 h-16 border-4 border-wine border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                     <p className="text-gray-600">Loading product data...</p>
                 </div>
             </div>
@@ -628,7 +628,7 @@ export default function UpdateProduct() {
                         )}
 
                         {/* Upload Button with Dashed Border */}
-                        <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition">
+                        <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-wine hover:bg-wine-tint transition">
                             <FaImage className="text-gray-500" />
                             <span className="text-sm text-gray-600">
                                 {imagePreviews.length > 0 ? 'Add More Images' : 'Upload Images'}
@@ -686,7 +686,7 @@ export default function UpdateProduct() {
                         </button>
                         <button
                             type="submit"
-                            className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition flex items-center gap-2"
+                            className="px-6 py-2 bg-wine text-white rounded hover:bg-wine transition flex items-center gap-2"
                             disabled={loading}
                         >
                             {loading ? (

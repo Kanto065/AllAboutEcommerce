@@ -47,7 +47,7 @@ export default function Banners() {
       text: `You want to add a new banner!`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes!",
     }).then(async (result) => {
@@ -78,7 +78,7 @@ export default function Banners() {
       text: "You won't be able to revert this!",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, delete it!",
     }).then((result) => {
@@ -104,7 +104,7 @@ export default function Banners() {
       text: "You want to update this banner?",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, update it!",
     }).then(async (result) => {
@@ -145,7 +145,7 @@ export default function Banners() {
           />
           <button
             onClick={handleBanner}
-            className="px-5 py-2 bg-[#bb5fcb] text-white rounded-lg hover:bg-[#aa42bd] transition"
+            className="px-5 py-2 bg-wine text-white rounded-lg hover:bg-wine transition"
           >
             Add New
           </button>
@@ -184,7 +184,7 @@ export default function Banners() {
                 ) : (
                   <label
                     htmlFor={`edit-${banner?._id}`}
-                    className="px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition cursor-pointer"
+                    className="px-3 py-1 bg-wine text-white rounded-lg hover:bg-wine transition cursor-pointer"
                   >
                     Update
                   </label>

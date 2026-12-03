@@ -16,7 +16,7 @@ export default function Ordered({ order, refetch }) {
             text: `Change status to: "${status}"?`,
             icon: "question",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
+            confirmButtonColor: "#7d2249",
             cancelButtonColor: "#f39a57",
             confirmButtonText: "Yes, Update"
         }).then((result) => {
@@ -55,7 +55,7 @@ export default function Ordered({ order, refetch }) {
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#d33",
-            cancelButtonColor: "#3085d6",
+            cancelButtonColor: "#7d2249",
             confirmButtonText: "Yes, Delete"
         }).then((result) => {
             if (result.isConfirmed) {
@@ -87,7 +87,7 @@ export default function Ordered({ order, refetch }) {
             <div className="bg-gray-50/50 px-6 py-4 flex flex-col md:flex-row justify-between items-start md:items-center space-y-2 md:space-y-0 border-b border-gray-100">
                 <div>
                     <div className="flex items-center space-x-3">
-                        <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-0.5 rounded uppercase tracking-wide">Order</span>
+                        <span className="bg-wine-tint text-wine text-xs font-bold px-2.5 py-0.5 rounded uppercase tracking-wide">Order</span>
                         <h2 className="text-lg font-bold text-gray-800">#{order?.orderId}</h2>
                     </div>
                     <p className="text-sm text-gray-500 mt-1 flex items-center gap-1">
@@ -98,7 +98,7 @@ export default function Ordered({ order, refetch }) {
                 <div className="flex items-center gap-3">
                     <span className={`px-3 py-1 rounded-full text-xs font-semibold capitalize
                         ${order?.status === "pending" ? "bg-amber-100 text-amber-700" :
-                            order?.status === "on the way" ? "bg-purple-100 text-purple-700" :
+                            order?.status === "on the way" ? "bg-wine-tint text-wine" :
                                 "bg-green-100 text-green-700"}`}>
                         {order?.status}
                     </span>

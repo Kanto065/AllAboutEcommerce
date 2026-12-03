@@ -19,7 +19,7 @@ const AllUsers = () => {
             text: `You want to make ${status} him...!`,
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
+            confirmButtonColor: "#7d2249",
             cancelButtonColor: "#d33",
             confirmButtonText: `Yes, Make ${status} !`
         }).then((result) => {
@@ -48,7 +48,7 @@ const AllUsers = () => {
             text: "You won't be able to revert this!",
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
+            confirmButtonColor: "#7d2249",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes, delete it!"
         }).then((result) => {

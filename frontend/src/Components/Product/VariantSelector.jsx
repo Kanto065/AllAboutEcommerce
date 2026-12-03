@@ -55,7 +55,7 @@ export default function VariantSelector({
                             key={variant._id}
                             className={`
                                 flex items-center justify-between p-2 rounded border transition-all
-                                ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}
+                                ${isSelected ? 'border-wine bg-wine-tint' : 'border-gray-200'}
                                 ${isOutOfStock ? 'opacity-50' : ''}
                             `}
                         >
@@ -107,7 +107,7 @@ export default function VariantSelector({
                                         max={variant.quantity}
                                         value={quantity}
                                         onChange={(e) => handleInputChange(variant._id, e.target.value)}
-                                        className="w-12 h-8 text-center font-semibold text-sm text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        className="w-12 h-8 text-center font-semibold text-sm text-gray-900 bg-white border-x border-gray-300 focus:outline-none focus:ring-2 focus:ring-wine"
                                     />
                                     <button
                                         onClick={() => handleQuantityChange(variant._id, 1)}

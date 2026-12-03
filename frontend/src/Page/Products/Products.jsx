@@ -29,7 +29,6 @@ export default function Products() {
     setPresentCategory(categoryParam); // Set the category from the URL
     setPresentSubCategory(subCategoryParam); // Set the category from the URL
   }, [mainCategoryParam, categoryParam, subCategoryParam]);
-console.log(isPresentCategory)
   useEffect(() => {
     if (presentCategory || presentMainCategory || presentSubCategory) {
       let filterProducts = allProducts?.filter(
@@ -45,29 +44,15 @@ console.log(isPresentCategory)
   }, [allProducts, presentCategory, presentMainCategory, presentSubCategory,isPresentCategory]);
 
   return (
-    <div className="max-w-[95%] 2xl:max-w-7xl mx-auto pt-36 md:pt-48 min-h-screen">
-      <div>
-        <Categories quaries={{ presentMainCategory, presentCategory, presentSubCategory, setIsPresentCategory }} />
-      </div>
-      <div className="my-10">
-        <h3
-          className={`text-xl md:text-2xl text-[#303049] font-semibold pl-1 border-l-4 border-[#C4ACC2] mb-2 ${
-            presentCategory || ""
-          }`}
-        >
-          Search By `{isPresentCategory}`
-        </h3>
-        <ShowProducts products={sortProducts || []} />
-        {sortProducts?.length === 0 && (
-          <div className="flex items-center justify-center">
-            <img
-              className="h-64 w-64 rounded-full"
-              src="https://i.ibb.co/W27KqWw/Bk-Qx-D7wtn-Z.gif"
-              alt="no data found"
-            />
-          </div>
-        )}
-      </div>
-    </div>
+    <main className="wrap min-h-screen py-6">
+      <Categories quaries={{ presentMainCategory, presentCategory, presentSubCategory, setIsPresentCategory }} />
+      <h1 className="section-title mb-5 mt-6">
+        {presentCategory || presentMainCategory || presentSubCategory ? isPresentCategory : "All products"}
+      </h1>
+      <ShowProducts products={sortProducts || []} />
+      {sortProducts?.length === 0 && (
+        <p className="py-16 text-center text-ink/60">No products in this category yet.</p>
+      )}
+    </main>
   );
 }

@@ -72,7 +72,7 @@ export default function AddProductGroup({ setAdd, setReload }) {
                     <div className="flex flex-col items-center flex-1">
                         <div
                             className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep >= 1
-                                ? 'bg-blue-500 text-white'
+                                ? 'bg-wine text-white'
                                 : 'bg-gray-300 text-gray-600'
                                 }`}
                         >
@@ -83,7 +83,7 @@ export default function AddProductGroup({ setAdd, setReload }) {
 
                     {/* Line */}
                     <div
-                        className={`flex-1 h-1 ${currentStep >= 2 ? 'bg-blue-500' : 'bg-gray-300'
+                        className={`flex-1 h-1 ${currentStep >= 2 ? 'bg-wine' : 'bg-gray-300'
                             }`}
                     ></div>
 
@@ -91,7 +91,7 @@ export default function AddProductGroup({ setAdd, setReload }) {
                     <div className="flex flex-col items-center flex-1">
                         <div
                             className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep >= 2
-                                ? 'bg-blue-500 text-white'
+                                ? 'bg-wine text-white'
                                 : 'bg-gray-300 text-gray-600'
                                 }`}
                         >

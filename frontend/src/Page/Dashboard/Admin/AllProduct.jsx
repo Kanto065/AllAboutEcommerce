@@ -46,7 +46,7 @@ export default function AllProduct() {
                     <select
                         value={itemsPerPage}
                         onChange={(e) => handleItemsPerPageChange(e.target.value)}
-                        className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:border-blue-500"
+                        className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:border-wine"
                     >
                         <option value="10">10</option>
                         <option value="25">25</option>
@@ -66,7 +66,7 @@ export default function AllProduct() {
                     disabled={currentPage === 1}
                     className={`px-3 py-1 rounded ${currentPage === 1
                         ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                        : 'bg-blue-500 text-white hover:bg-blue-600'
+                        : 'bg-wine text-white hover:bg-wine'
                         }`}
                 >
                     Previous
@@ -85,7 +85,7 @@ export default function AllProduct() {
                                 key={pageNumber}
                                 onClick={() => handlePageChange(pageNumber)}
                                 className={`px-3 py-1 rounded ${currentPage === pageNumber
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-wine text-white'
                                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                                     }`}
                             >
@@ -106,7 +106,7 @@ export default function AllProduct() {
                     disabled={currentPage === totalPages}
                     className={`px-3 py-1 rounded ${currentPage === totalPages
                         ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                        : 'bg-blue-500 text-white hover:bg-blue-600'
+                        : 'bg-wine text-white hover:bg-wine'
                         }`}
                 >
                     Next
@@ -121,7 +121,7 @@ export default function AllProduct() {
             text: "You won't be able to revert this!",
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
+            confirmButtonColor: "#7d2249",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes, delete it!"
         }).then((result) => {
@@ -155,7 +155,7 @@ export default function AllProduct() {
                     <span
                         className="absolute inset-y-0 left-0 w-0 transform bg-white transition-all duration-700 group-hover:w-full group-hover:duration-300"></span>
                     <span
-                        className="absolute inset-y-0 left-0 w-0 transform bg-blue-500 transition-all duration-500 group-hover:w-full group-hover:duration-700"></span>
+                        className="absolute inset-y-0 left-0 w-0 transform bg-wine transition-all duration-500 group-hover:w-full group-hover:duration-700"></span>
                     <span
                         className="absolute inset-y-0 left-0 w-0 transform bg-blue-900 transition-all duration-300 group-hover:w-1/2 group-hover:duration-500"></span>
                     <span className="relative z-10 text-center w-full h-full flex items-center justify-center text-white">
@@ -206,7 +206,7 @@ export default function AllProduct() {
                         {currentProducts?.map(product => (
                             <tr key={product?._id} className="border-b border-gray-200 hover:bg-gray-100">
                                 <td className="py-3 px-6 text-left flex w-80 ">
-                                    <Link to={`/products/${product?.name}`} className="flex items-start hover:text-blue-600">
+                                    <Link to={`/products/${product?.name}`} className="flex items-start hover:text-wine">
                                         <img
                                             src={product?.images[0]}
                                             alt={product?.name}
@@ -215,7 +215,7 @@ export default function AllProduct() {
                                         <div className="flex flex-col">
                                             <span className="font-medium line-clamp-2">{product?.name}</span>
                                             {product?.productGroupId && (
-                                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded mt-1 w-fit">
+                                                <span className="text-xs bg-wine-tint text-wine px-2 py-0.5 rounded mt-1 w-fit">
                                                     🔗 Product Group
                                                 </span>
                                             )}
@@ -233,7 +233,7 @@ export default function AllProduct() {
                                     <div className="flex item-center justify-center space-x-2">
                                         <Link
                                             to={`/dashboard/admin/allproducts/${product?.name}`}
-                                            className="mr-2 transform hover:text-blue-500 hover:scale-110 transition">
+                                            className="mr-2 transform hover:text-wine hover:scale-110 transition">
                                             <FiEdit2 size={20} />
                                         </Link>
                                         <button

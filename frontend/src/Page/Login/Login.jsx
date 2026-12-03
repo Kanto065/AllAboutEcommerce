@@ -138,7 +138,7 @@ const Login = () => {
   };
 
   return (
-    <div className="flex items-center min-h-screen pt-32 md:pt-44 pb-24">
+    <div className="flex items-center min-h-screen pt-6 pb-24">
       <Helmet>
         <title>All About Craft BD | Login</title>
       </Helmet>
@@ -168,9 +168,9 @@ const Login = () => {
           </button>
 
           <div className="my-5 flex items-center px-8">
-            <hr className="flex-1 border-[#C480CF]" />
-            <div className="mx-4 text-[#C480CF]">OR</div>
-            <hr className="flex-1 border-[#C480CF]" />
+            <hr className="flex-1 border-wine" />
+            <div className="mx-4 text-wine">OR</div>
+            <hr className="flex-1 border-wine" />
           </div>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-7">
             <div className="text-xl">
@@ -200,14 +200,14 @@ const Login = () => {
               Don't have an account?{" "}
               <Link
                 to={"/signup"}
-                className="text-[#C480CF] font-bold underline"
+                className="text-wine font-bold underline"
               >
                 Signup
               </Link>
             </p>
             <button
               type="submit"
-              className="text-white bg-[#C480CF] hover:scale-105 py-2 px-14 border-2 rounded-[30px] font-bold duration-700 raleway"
+              className="text-white bg-wine hover:scale-105 py-2 px-14 border-2 rounded-[30px] font-bold duration-700 raleway"
             >
               <span>
                 {loader ? (
@@ -220,7 +220,7 @@ const Login = () => {
             <p className="">
               <Link
                 to={"/forget"}
-                className="text-[#C480CF] font-bold underline"
+                className="text-wine font-bold underline"
               >
                 Forget
               </Link>{" "}

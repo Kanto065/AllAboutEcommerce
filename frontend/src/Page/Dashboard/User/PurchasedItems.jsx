@@ -39,7 +39,7 @@ export default function PurchasedItems({ orderId, setTotal }) {
             />
           </Link>
           <div className="text-sm">
-            <p className="font-semibold text-blue-600">
+            <p className="font-semibold text-wine">
               Total Price:{" "}
               {(
                 product?.orderedQuantity *
@@ -49,7 +49,7 @@ export default function PurchasedItems({ orderId, setTotal }) {
             </p>
             <Link
               to={`/products/${product?.name}`}
-              className="text-base font-medium line-clamp-2 hover:text-blue-700"
+              className="text-base font-medium line-clamp-2 hover:text-wine"
             >
               {product?.name}
             </Link>

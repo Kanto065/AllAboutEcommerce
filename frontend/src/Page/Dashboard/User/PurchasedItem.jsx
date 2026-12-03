@@ -16,7 +16,7 @@ export default function PurchasedItem({ order, refetch }) {
             text: `You want to update status to: "${status}"!`,
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
+            confirmButtonColor: "#7d2249",
             cancelButtonColor: "#f39a57",
             confirmButtonText: "Update!"
         }).then((result) => {
@@ -71,13 +71,13 @@ export default function PurchasedItem({ order, refetch }) {
                         <img className="h-10 w-10" src="/images/logo&icons/order-confirmed (1).png" alt="Order Confirmed" />
                     )}
                 </div>
-                <p className={`h-1 max-w-[20%] w-full rounded-full ${order?.status === "on the way" || order?.status === "delivered" ? "bg-[#C4ACC2]" : "bg-gray-500"}`}></p>
+                <p className={`h-1 max-w-[20%] w-full rounded-full ${order?.status === "on the way" || order?.status === "delivered" ? "bg-wine" : "bg-gray-500"}`}></p>
                 <img className="h-10 w-10" src="/images/logo&icons/delivery-bike.png" alt="Delivery Bike" />
-                <p className={`h-1 max-w-[20%] w-full rounded-full ${order?.status === "delivered" ? "bg-[#C4ACC2]" : "bg-gray-500"}`}></p>
+                <p className={`h-1 max-w-[20%] w-full rounded-full ${order?.status === "delivered" ? "bg-wine" : "bg-gray-500"}`}></p>
                 <div className="space-y-2">
                     <img className="h-10 w-10 mx-auto" src="/images/logo&icons/delivered.png" alt="Delivered" />
                     <button
-                        className={`flex items-center font-semibold text-[#Ffffff] hover:text-white bg-[#C4ACC2] px-3 py-1 border border-[#C4ACC2] rounded-md scale-100 hover:scale-110 duration-100 ${order?.status === "on the way" ? "block" : "hidden"}`}
+                        className={`flex items-center font-semibold text-[#Ffffff] hover:text-white bg-wine px-3 py-1 border border-wine rounded-md scale-100 hover:scale-110 duration-100 ${order?.status === "on the way" ? "block" : "hidden"}`}
                         onClick={() => handleUpdateStatus(order?._id, "delivered")}
                     >
                         Received

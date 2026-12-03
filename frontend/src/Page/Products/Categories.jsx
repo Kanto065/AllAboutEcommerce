@@ -39,7 +39,7 @@ export default function Categories({ quaries }) {
   }, [setIsPresentCategory, isPresent]);
 
   return (
-    <div className="overflow-x-auto">
+    <div className="no-bar overflow-x-auto">
       <div className="flex gap-3">
         {showCategories?.map((category, idx) => {
           let linkPath = "/products";
@@ -58,7 +58,7 @@ export default function Categories({ quaries }) {
               <div
                 className={`${
                   isPresent?._id === category?._id
-                    ? "bg-[#C4ACC2] text-white"
+                    ? "bg-wine text-white"
                     : "bg-white"
                 } p-1 rounded`}
               >

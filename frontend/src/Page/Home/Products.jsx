@@ -64,47 +64,31 @@ export default function Products() {
   }, [typ]);
 
   return (
-    <div className="max-w-[1400px] mx-auto py-16 px-2">
-      <h1 className="text-4xl md:text-5xl text-center font-bold mb-8 dm-sans bg-clip-text text-transparent bg-gradient-to-r from-[#d26bc3] to-[#94a1f8] drop-shadow-2xl playfair">
-        Only For You
-      </h1>
-
-      <ul className="w-full my-10 px-x overflow-auto flex justify-center space-x-2 text-black playfair">
-        <li
-          onClick={() => setTyp("All")}
-          className={`px-5 py-2 bg-[#C4ACC2] rounded-lg hover:bg-[#c88fc2] transition`}
-        >
-          All
-        </li>
-        <li
-          onClick={() => setTyp("Flash Sale")}
-          className={`px-5 py-2 bg-[#c5eac5] rounded-lg hover:bg-[#a3e7a3] transition`}
-        >
-          Flash Sale
-        </li>
-        <li
-          onClick={() => setTyp("New arrivals")}
-          className={`px-5 py-2 bg-[#B1B4DD] rounded-lg hover:bg-[#969bd6] transition`}
-        >
-          New arrivals
-        </li>
-      </ul>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {showProducts?.map((product, index) => {
-          const isLastElement = showProducts.length === index + 1;
-          return (
-            <div
-              key={`${product._id}-${index}`}
-              ref={isLastElement ? lastProductRef : null}
+    <section className="wrap">
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <h2 className="section-title">Only for you</h2>
+        <div className="no-bar flex gap-2 overflow-x-auto">
+          {["All", "Flash Sale", "New arrivals"].map((t) => (
+            <button
+              key={t}
+              onClick={() => setTyp(t)}
+              aria-pressed={typ === t}
+              className={`min-h-11 shrink-0 rounded-full px-5 font-semibold transition ${typ === t ? "bg-ink text-white" : "bg-white text-ink shadow-card hover:text-wine"}`}
             >
-              <Product product={product} />
-            </div>
-          );
-        })}
-        {loading && (
-          <div className="min-h-[50vh] animate-pulse w-full bg-slate-100"></div>
-        )}
+              {t}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+        {showProducts?.map((product, index) => (
+          <div key={product._id} ref={showProducts.length === index + 1 ? lastProductRef : null}>
+            <Product product={product} />
+          </div>
+        ))}
+        {loading && [0, 1].map((n) => <div key={n} className="aspect-[3/4] animate-pulse rounded-2xl bg-white" />)}
+      </div>
+      {!loading && showProducts.length === 0 && <p className="py-10 text-center text-ink/60">Nothing here yet. Try "All".</p>}
+    </section>
   );
 }

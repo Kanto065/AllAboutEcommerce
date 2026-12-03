@@ -284,7 +284,7 @@ export default function SingleOrder({ productName, adiInfo }) {
                       value="80"
                       checked={deliveryFee === 80}
                       onChange={() => setDeliveryFee(80)}
-                      className="text-blue-600 focus:ring-blue-500"
+                      className="text-wine focus:ring-wine"
                     />
                     <span className="ml-2">Inside Dhaka (80৳)</span>
                   </label>
@@ -295,7 +295,7 @@ export default function SingleOrder({ productName, adiInfo }) {
                       value="150"
                       checked={deliveryFee === 150}
                       onChange={() => setDeliveryFee(150)}
-                      className="text-blue-600 focus:ring-blue-500"
+                      className="text-wine focus:ring-wine"
                     />
                     <span className="ml-2">Outside Dhaka (150৳)</span>
                   </label>

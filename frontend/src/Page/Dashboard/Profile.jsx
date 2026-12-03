@@ -23,7 +23,7 @@ const Profile = () => {
                 {
                     databaseUser &&
                     <div className="absolute -top-7 right-0">
-                        <Link to={"/dashboard/editProfile"} className="flex items-center bg-[#C480CF] text-white py-2 px-4 rounded-md"><FaRegEdit className="mr-1"></FaRegEdit> Edit Profile</Link>
+                        <Link to={"/dashboard/editProfile"} className="flex items-center bg-wine text-white py-2 px-4 rounded-md"><FaRegEdit className="mr-1"></FaRegEdit> Edit Profile</Link>
                     </div>
                 }
             </div>

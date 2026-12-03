@@ -42,7 +42,7 @@ export default function WishItem({ product, reload }) {
       text: `You want to delete "${product?.name}" from your Wishlist!`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#7d2249",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, delete it!",
     }).then((result) => {
@@ -100,7 +100,7 @@ export default function WishItem({ product, reload }) {
           title: "You already added this on your cart successfully!",
           icon: "info",
           showCancelButton: true,
-          confirmButtonColor: "#3085d6",
+          confirmButtonColor: "#7d2249",
           cancelButtonColor: "#d33",
           confirmButtonText: "Go Cart!",
         }).then((result) => {
@@ -138,22 +138,22 @@ export default function WishItem({ product, reload }) {
         />
         <p
           onClick={handleWish}
-          className={`absolute top-2 right-2 text-[#C4ACC2] text-xl  rounded-full flex items-center border-2 border-red-500`}
+          className={`absolute top-2 right-2 text-wine text-xl  rounded-full flex items-center border-2 border-red-500`}
         >
           <TiDelete className="text-4xl" />
         </p>
         <p
-          className={`absolute top-2 -left-14 text-white p-0.5 bg-[#C4ACC2] w-44 flex justify-center items-center -rotate-45`}
+          className={`absolute top-2 -left-14 text-white p-0.5 bg-wine w-44 flex justify-center items-center -rotate-45`}
         >
           -{product?.discount}%
         </p>
       </div>
       <div className="p-3">
-        <h2 className="text-xl text-[#303049] font-semibold raleway">
+        <h2 className="text-xl text-ink font-semibold raleway">
           {product?.name}
         </h2>
-        <p className="text-[#C4ACC2] font-semibold">
-          <del className="text-sm text-[#303049] mr-1">
+        <p className="text-wine font-semibold">
+          <del className="text-sm text-ink mr-1">
             {parseFloat(product?.price)?.toFixed(2)}
           </del>
           {parseFloat(
@@ -168,7 +168,7 @@ export default function WishItem({ product, reload }) {
         ) : (
           <button
             onClick={handleCart}
-            className="w-full bg-[#C4ACC2] text-white py-2 rounded mt-2"
+            className="w-full bg-wine text-white py-2 rounded mt-2"
           >
             Add to Cart
           </button>

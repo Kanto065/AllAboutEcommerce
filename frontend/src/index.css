@@ -1,23 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:wght@100..900&family=Raleway:ital,wght@0,100..900;1,100..900&family=Updock&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500..800&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  font-family: "Inter", sans-serif;
+@layer base {
+  body { @apply bg-mist font-sans text-ink antialiased; }
+  h1, h2 { @apply font-display; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-resin; }
 }
 
-.dm-sans {
-  font-family: "DM Sans", sans-serif;
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1280px] px-4 md:px-6; }
+  .section-title { @apply font-display text-2xl font-bold md:text-4xl; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition active:scale-95; }
+  .btn-wine { @apply btn bg-wine text-white hover:bg-wine-dark; }
+  .btn-line { @apply btn border border-ink/15 bg-white text-ink hover:border-wine hover:text-wine; }
 }
 
-.raleway {
-  font-family: "Raleway", sans-serif;
-}
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+.swiper-pagination-bullet-active { background: #7d2249 !important; }
 
-.playfair {
-  font-family: "Playfair Display", serif;
+.dm-sans, .raleway, .playfair { font-family: "Anek Bangla", "Hind Siliguri", sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 

@@ -58,7 +58,7 @@ const ForgotPass = () => {
                 <p className={`text-center mt-3 ${message.includes('Error') ? 'text-red-500' : 'text-green-500'}`}>{message}</p>
                 <hr />
                 <div className="mt-10">
-                    <p className="">Back to Login page! <Link to={"/login"} className="text-blue-600">Login...</Link></p>
+                    <p className="">Back to Login page! <Link to={"/login"} className="text-wine">Login...</Link></p>
                 </div>
             </div>
         </div>
