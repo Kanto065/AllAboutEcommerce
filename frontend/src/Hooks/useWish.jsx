@@ -10,7 +10,7 @@ const useWish = () => {
         queryKey: ["wish", user?.email],  // Ensure the query re-runs only when the user email changes
         queryFn: async () => {
             if (!user?.email) return []; // Prevent unnecessary API calls
-            const res = await axiosPublic.get(`/wishlist?email=${user.email}`);
+            const res = await axiosPublic.get("/wishlist", { params: { email: user.email } });
             return res.data;
         },
         enabled: !!user?.email, // Only run query if user email exists

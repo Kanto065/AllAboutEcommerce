@@ -8,7 +8,7 @@ const useCart = () => {
     const {refetch ,data: cart = []} = useQuery({
         queryKey: ["cart"],
         queryFn: async () =>{
-            const res = await axiosPublic.get(`/cart?email=${user?.email}`)
+            const res = await axiosPublic.get("/cart", { params: { email: user?.email } })
             return res.data;
         }
     })

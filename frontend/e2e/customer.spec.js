@@ -153,3 +153,13 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 });
+
+test.describe("an email with a + in it", () => {
+  test.use({ as: "plus+shopper@shop.test" });
+  test("still shows its own cart", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Add UV Resin to cart" }).click();
+    await page.getByRole("button", { name: "View cart" }).click();
+    await expect(line(page, "UV Resin")).toBeVisible();
+  });
+});
