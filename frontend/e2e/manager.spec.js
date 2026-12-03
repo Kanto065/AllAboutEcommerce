@@ -136,3 +136,20 @@ test("moves an order through to delivered", async ({ page, request }) => {
   const [saved] = await api(request, "GET", `/soldItems/${ALICE}`, ALICE);
   expect(saved.status).toBe("delivered");
 });
+
+test("a step can be undone from the notice and from the order", async ({ page, request }) => {
+  await resetShop(request);
+  const gold = await productNamed(request, "Gold Leaf");
+  await api(request, "POST", "/singleOrder/alice@shop.test", "alice@shop.test", { name: "Alice", phone: "01712345678", address: "House 1, Road 2, Dhaka", deliveryFee: 80, items: [{ productId: gold._id, orderedQuantity: 1 }] });
+  const status = async () => (await api(request, "GET", "/orders/" + ADMIN, ADMIN))[0].status;
+  const [order] = await api(request, "GET", "/orders/" + ADMIN, ADMIN);
+  await api(request, "PATCH", "/updateorder/" + order._id, ADMIN, { status: "confirmed" });
+  await page.goto("/dashboard/Admin/orders");
+  await page.getByRole("button", { name: "Send out" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(status).toBe("confirmed");
+  await page.getByRole("button", { name: /^Open order/ }).click();
+  await page.getByRole("button", { name: "Move back to Order placed" }).click();
+  await page.getByRole("button", { name: "Move back", exact: true }).click();
+  await expect.poll(status).toBe("pending");
+});

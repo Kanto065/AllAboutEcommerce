@@ -640,6 +640,26 @@ app.patch("/updateorder/:id", requireUser, async (req, res) => {
   }));
 });
 
+// A manager's undo: one step back. "from" is what the screen showed, so a double tap cannot go back twice.
+const PREVIOUS: Record<OrderStatus, OrderStatus | null> = { pending: null, confirmed: "pending", "on the way": "confirmed", delivered: "on the way" };
+
+app.post("/admin/orders/:id/back", requireAdmin, async (req, res) => {
+  const { from, parcelCancelled } = parse(schema.statusBack, req.body);
+  res.send(await db.transaction(async (c) => {
+    const order = await db.findById("orders", req.params.id, c, "FOR UPDATE");
+    if (!order) throw httpError(404, "Order not found");
+    if (order.status !== from) throw httpError(409, `This order is now "${order.status}". Reload and try again.`);
+    const status = PREVIOUS[from];
+    if (!status) throw httpError(409, "This order is already at the first step");
+    if (unresolved(order)) throw httpError(409, "Sort out the Pathao parcel of this order first");
+    // back to "not confirmed" lets the order be sent again or deleted, so an existing parcel must be dealt with
+    const parcel = status === "pending" ? order.courier?.consignmentId : undefined;
+    if (parcel && !parcelCancelled) throw httpError(409, `Cancel parcel ${parcel} in the Pathao panel first`);
+    if (parcel) await c.query("UPDATE orders SET doc = doc - 'courier' WHERE id = $1", [order._id]);
+    return db.updateById("orders", order._id, { status, ...(parcel && { oldParcels: [...(order.oldParcels ?? []), parcel] }) }, c);
+  }));
+});
+
 app.delete("/deleteorder/:id", requireAdmin, async (req, res) => {
   const result = await db.transaction(async (c) => {
     const order = await db.findById("orders", req.params.id, c, "FOR UPDATE"); // a double click restocks only once

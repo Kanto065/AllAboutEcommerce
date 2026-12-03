@@ -19,7 +19,7 @@ export const unresolved = (order: Order) => order.courier?.state === "sending" |
 
 /** What a shopper may see about the courier: no fees, notes or internal state. */
 export const forShopper = ({ courier, ...order }: Order) =>
-  ({ ...order, ...(courier?.state === "sent" && { courier: { consignmentId: courier.consignmentId, status: courier.status } }) });
+  ({ ...order, oldParcels: undefined, ...(courier?.state === "sent" && { courier: { consignmentId: courier.consignmentId, status: courier.status } }) });
 
 const save = (id: string, patch: object, c?: PoolClient) => db.updateById("orders", id, patch, c);
 const dropCourier = (id: string, c?: PoolClient) => (c ?? db.pool).query("UPDATE orders SET doc = doc - 'courier' WHERE id = $1", [id]);

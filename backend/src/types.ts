@@ -38,6 +38,8 @@ export interface Order extends Doc {
   /** advance already paid by the customer */
   paid?: number;
   courier?: Courier;
+  /** consignment ids of parcels a manager said were cancelled when moving the order back */
+  oldParcels?: string[];
   orderId: string;
   email: string;
   name: string;

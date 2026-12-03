@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import toast from "react-hot-toast";
 import { IoSearch } from "react-icons/io5";
 import { FaWhatsapp } from "react-icons/fa";
-import { MdCall, MdContentCopy, MdListAlt, MdReceiptLong } from "react-icons/md";
+import { MdCall, MdContentCopy, MdListAlt, MdReceiptLong, MdUndo } from "react-icons/md";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
 import { OrderItems, OrderThumb, OrderTotals, orderDate, orderSummary, useOrderItems } from "../../../Components/OrderCard";
 import Contact, { whatsapp } from "../../../Components/Contact";
@@ -15,6 +15,7 @@ import ParcelSheet, { ParcelState, Sandbox, held, useCourier } from "./ParcelShe
 import Invoice from "./Invoice";
 
 // "Confirm order" opens the courier sheet; the later steps happen on the tap
+const PREVIOUS = { confirmed: "pending", "on the way": "confirmed", delivered: "on the way" };
 const NEXT = { pending: ["confirmed", "Confirm order"], confirmed: ["on the way", "Send out"], "on the way": ["delivered", "Mark delivered"] };
 
 export default function OrderList({ title, orders, refetch, statuses }) {
@@ -48,7 +49,28 @@ export default function OrderList({ title, orders, refetch, statuses }) {
       setBusy("");
     }
   };
-  const advance = (o) => held(o) ? setOpen(o._id) : o.status === "pending" ? setParcel(o._id) : run(o._id, () => axiosPublic.patch(`/updateorder/${o._id}`, { status: NEXT[o.status][0] }), "Order updated");
+  const goBack = (id, from, parcelCancelled) => run(id, () => axiosPublic.post(`/admin/orders/${id}/back`, { from, parcelCancelled }), `Moved back to ${STATUS_LABEL[PREVIOUS[from]]}`);
+  // a one-tap step offers its own undo for a few seconds
+  const advance = (o) => {
+    if (held(o)) return setOpen(o._id);
+    if (o.status === "pending") return setParcel(o._id);
+    const to = NEXT[o.status][0];
+    run(o._id, () => axiosPublic.patch(`/updateorder/${o._id}`, { status: to }), (t) => (
+      <span className="flex items-center gap-3">
+        Marked {STATUS_LABEL[to]}
+        <button type="button" className="min-h-11 font-bold text-wine underline" onClick={() => { toast.dismiss(t.id); goBack(o._id, to); }}>Undo</button>
+      </span>
+    ));
+  };
+  const back = async (o) => {
+    const parcel = o.status === "confirmed" ? o.courier?.consignmentId : undefined;
+    const sure = await ask({
+      title: `Move order #${o.orderId} back to ${STATUS_LABEL[PREVIOUS[o.status]]}?`,
+      text: parcel ? `This does not cancel parcel ${parcel}. Cancel it in the Pathao panel first, or sending again makes a second parcel.` : "Stock does not change.",
+      ok: parcel ? "I cancelled it, move back" : "Move back", danger: !!parcel,
+    });
+    if (sure) goBack(o._id, o.status, parcel ? true : undefined);
+  };
   const remove = async (o) => {
     if (await ask({ title: `Delete order #${o.orderId}?`, text: "The items go back into stock. This cannot be undone.", ok: "Delete order", danger: true })) run(o._id, () => axiosPublic.delete(`/deleteorder/${o._id}`), "Order deleted");
   };
@@ -84,7 +106,7 @@ export default function OrderList({ title, orders, refetch, statuses }) {
         </div>
       )}
       {list.length > limit && <button type="button" className="btn-line mt-3 w-full" onClick={() => setLimit(limit + 20)}>Show more ({list.length - limit} left)</button>}
-      {shown && <Details order={shown} busy={busy === shown._id} onClose={() => setOpen(null)} onAdvance={() => advance(shown)} onDelete={() => { setOpen(null); remove(shown); }}
+      {shown && <Details order={shown} busy={busy === shown._id} onClose={() => setOpen(null)} onAdvance={() => advance(shown)} onBack={() => back(shown)} onDelete={() => { setOpen(null); remove(shown); }}
         refetch={refetch} onSend={() => setParcel(shown._id)} onInvoice={() => setInvoice(shown._id)} />}
       {booking && <ParcelSheet order={booking} refetch={refetch} onClose={booked} />}
       {billed && <Invoice order={billed} onClose={() => setInvoice(null)} />}
@@ -125,7 +147,7 @@ function Order({ order, busy, onOpen, onAdvance }) {
   );
 }
 
-function Details({ order, busy, onClose, onAdvance, onDelete, refetch, onSend, onInvoice }) {
+function Details({ order, busy, onClose, onAdvance, onBack, onDelete, refetch, onSend, onInvoice }) {
   const { items, fee, total, sum } = useOrderItems(order);
   // everything a courier booking asks for, ready to paste
   const copy = () => navigator.clipboard.writeText([order.name, order.phone, order.address, `Cash to collect: ${total}`].join("\n"))
@@ -145,6 +167,10 @@ function Details({ order, busy, onClose, onAdvance, onDelete, refetch, onSend, o
         <OrderTotals fee={fee} total={total} />
         <ParcelState order={order} total={sum} refetch={refetch} onSend={onSend} />
         <button type="button" className="btn-line w-full" onClick={onInvoice}><MdReceiptLong aria-hidden="true" className="text-xl" />Invoice</button>
+        {order.oldParcels?.length > 0 && <p className="break-words text-sm text-ink/60">Cancelled parcels: {order.oldParcels.join(", ")}</p>}
+        {PREVIOUS[order.status] && !held(order) && (
+          <button type="button" className="btn-line w-full text-sm" disabled={busy} onClick={onBack}><MdUndo aria-hidden="true" className="text-xl" />Move back to {STATUS_LABEL[PREVIOUS[order.status]]}</button>
+        )}
         <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-ink/10 bg-white px-5 py-3">
           {order.status === "pending" && !order.courier && <button type="button" className="btn-line text-red-600" disabled={busy} onClick={onDelete}>Delete order</button>}
           {NEXT[order.status] && !held(order)

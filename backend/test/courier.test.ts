@@ -135,6 +135,23 @@ describe("courier parcels", () => {
     assert.equal((await resolve(id, { none: true })).status, 200);
   });
 
+  it("lets a manager step back, never twice and never forgetting a parcel", async () => {
+    const id = await order();
+    const back = (from: string, extra: object = {}, as = ADMIN) => t.call("POST", `/admin/orders/${id}/back`, as, { from, ...extra });
+    assert.equal((await back("pending")).status, 409);
+    await send(id, { paid: 100 });
+    assert.equal((await back("confirmed", { parcelCancelled: true }, ALICE)).status, 403);
+    await t.call("PATCH", `/updateorder/${id}`, ADMIN, { status: "on the way" });
+    assert.equal((await back("on the way")).status, 200);
+    assert.equal((await back("on the way")).status, 409); // the second tap
+    assert.ok((await saved(id)).courier);
+    assert.equal((await back("confirmed")).status, 409); // the parcel is still there
+    assert.equal((await back("confirmed", { parcelCancelled: true })).status, 200);
+    const o = await saved(id);
+    assert.deepEqual([o.status, o.courier, o.oldParcels, o.paid, o.total], ["pending", undefined, ["DL04120001"], 100, 936]);
+    assert.equal((await send(id)).status, 200);
+  });
+
   it("reuses the token, and renews one Pathao no longer accepts", async () => {
     await send(await order());
     await t.db.pool.query("TRUNCATE orders, parsesproducts");

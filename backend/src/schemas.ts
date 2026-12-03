@@ -84,6 +84,7 @@ const delivery = z.object({
 export const cashOrder = delivery;
 const orderLine = z.object({ productId: id, orderedQuantity: quantity, code: optionalText });
 export const singleOrder = delivery.extend({ productId: id.optional(), orderedQuantity: quantity.optional(), code: optionalText, items: z.array(orderLine).optional() });
+export const statusBack = z.object({ from: z.enum(ORDER_STATUSES), parcelCancelled: z.boolean().optional() });
 export const statusUpdate = z.object({ status: z.enum(ORDER_STATUSES), paid: price.optional() });
 
 // Pathao's own limits, checked here so a bad parcel never leaves.
