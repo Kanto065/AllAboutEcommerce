@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import JoditEditor from 'jodit-react';
 import { IoMdAdd, IoMdClose } from 'react-icons/io';
-import Swal from 'sweetalert2';
+import toast from 'react-hot-toast';
+import { ask } from '../Dialog';
 import useAxiosPublic from '../../Hooks/useAxiosPublic';
 import useMainCategories from '../../Hooks/useMainCategories';
 import useCategories from '../../Hooks/useCategories';
@@ -69,43 +70,21 @@ export default function ProductGroupStep1Combined({
 
     const handleRemoveVariant = async (index) => {
         if (variants.length === 1) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Cannot Remove',
-                text: 'You must have at least one variant!',
-            });
+            toast.error('You must have at least one variant!');
             return;
         }
 
-        // Show modal with two options
-        const result = await Swal.fire({
+        // Ask which of the two ways to remove it
+        const choice = await ask({
             title: 'What would you like to do?',
-            text: `Choose an action for "${variants[index].name || `Variant ${index + 1}`}"`,
-            icon: 'question',
-            showCancelButton: true,
-            showDenyButton: true,
-            confirmButtonText: 'Delete Product',
-            denyButtonText: 'Remove from Group',
-            cancelButtonText: 'Cancel',
-            confirmButtonColor: '#dc2626',
-            denyButtonColor: '#16a34a',
-            reverseButtons: true,
-            html: `
-                <p class="text-gray-600 mb-2">This action will:</p>
-                <ul class="text-sm text-left mx-auto" style="max-width: 300px;">
-                    <li class="mb-2">
-                        <strong class="text-red-600">Delete Product:</strong> 
-                        <span class="text-gray-600">Permanently remove the variant</span>
-                    </li>
-                    <li>
-                        <strong class="text-green-600">Remove from Group:</strong> 
-                        <span class="text-gray-600">Convert to standalone product</span>
-                    </li>
-                </ul>
-            `
+            text: `"${variants[index].name || `Variant ${index + 1}`}"\n\nDelete product: permanently remove the variant.\nRemove from group: keep it as a standalone product.`,
+            actions: [
+                { value: 'standalone', label: 'Remove from group', className: 'btn-wine' },
+                { value: 'delete', label: 'Delete product', className: 'btn-danger' },
+            ],
         });
 
-        if (result.isConfirmed) {
+        if (choice === 'delete') {
             // Delete product completely
             const variant = variants[index];
 
@@ -122,21 +101,11 @@ export default function ProductGroupStep1Combined({
                             setActiveTab(newVariants.length - 1);
                         }
 
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Deleted!',
-                            text: 'Variant has been deleted permanently.',
-                            timer: 1500,
-                            showConfirmButton: false
-                        });
+                        toast.success('Variant has been deleted permanently.');
                     }
                 } catch (error) {
                     console.error('Error deleting variant:', error);
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: 'Failed to delete variant. Please try again.'
-                    });
+                    toast.error('Failed to delete variant. Please try again.');
                 }
             } else {
                 // In create mode, just remove from UI (no backend product yet)
@@ -146,15 +115,9 @@ export default function ProductGroupStep1Combined({
                     setActiveTab(newVariants.length - 1);
                 }
 
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Deleted!',
-                    text: 'Variant has been removed.',
-                    timer: 1500,
-                    showConfirmButton: false
-                });
+                toast.success('Variant has been removed.');
             }
-        } else if (result.isDenied) {
+        } else if (choice === 'standalone') {
             // Remove from group - convert to standalone product
             const variant = variants[index];
 
@@ -171,21 +134,11 @@ export default function ProductGroupStep1Combined({
                             setActiveTab(newVariants.length - 1);
                         }
 
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Removed from Group!',
-                            text: 'Variant converted to standalone product successfully.',
-                            timer: 1500,
-                            showConfirmButton: false
-                        });
+                        toast.success('Variant converted to standalone product successfully.');
                     }
                 } catch (error) {
                     console.error('Error converting variant to standalone:', error);
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: 'Failed to convert variant to standalone product. Please try again.'
-                    });
+                    toast.error('Failed to convert variant to standalone product. Please try again.');
                 }
             } else {
                 // In create mode, just remove from UI (no backend product yet)
@@ -195,13 +148,7 @@ export default function ProductGroupStep1Combined({
                     setActiveTab(newVariants.length - 1);
                 }
 
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Removed from Group!',
-                    text: 'Variant removed from group.',
-                    timer: 1500,
-                    showConfirmButton: false
-                });
+                toast.success('Variant removed from group.');
             }
         }
     };
@@ -211,14 +158,14 @@ export default function ProductGroupStep1Combined({
 
         // Validate shared info
         if (!sharedInfo.mainCategory || !sharedInfo.category || !sharedInfo.description) {
-            alert('Please fill in all required fields in Product Group Information!');
+            toast.error('Please fill in all required fields in Product Group Information!');
             return;
         }
 
         // Validate variants
         const hasEmptyNames = variants.some(v => !v.name || v.name.trim() === '');
         if (hasEmptyNames) {
-            alert('Please fill in all variant names!');
+            toast.error('Please fill in all variant names!');
             return;
         }
 
@@ -232,19 +179,19 @@ export default function ProductGroupStep1Combined({
             return !v.imageFiles || v.imageFiles.length === 0;
         });
         if (hasNoImages) {
-            alert('Please upload at least one image for each variant!');
+            toast.error('Please upload at least one image for each variant!');
             return;
         }
 
         const hasInvalidPricing = variants.some(v => v.price <= 0 || v.cost < 0);
         if (hasInvalidPricing) {
-            alert('Please enter valid prices and costs for all variants!');
+            toast.error('Please enter valid prices and costs for all variants!');
             return;
         }
 
         const hasInvalidQuantity = variants.some(v => v.quantity < 0);
         if (hasInvalidQuantity) {
-            alert('Please enter valid quantities for all variants!');
+            toast.error('Please enter valid quantities for all variants!');
             return;
         }
 
@@ -260,26 +207,26 @@ export default function ProductGroupStep1Combined({
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
             {/* Product Group Information Section */}
-            <div className="bg-white p-6 rounded-lg shadow-md">
+            <div className="card p-4 md:p-6">
                 <h3 className="text-2xl font-bold mb-2">Product Group Information</h3>
-                <p className="text-gray-600 mb-6">
+                <p className="text-ink/60 mb-6">
                     This information will be shared across all variants in this product group.
                 </p>
 
                 {/* Product Group Name */}
                 <div className="mb-6">
-                    <label className="text-lg font-medium block mb-2">
-                        Product Group Name <span className="text-red-500">*</span>
+                    <label className="label">
+                        Product Group Name <span className="text-red-600">*</span>
                     </label>
                     <input
                         type="text"
-                        className="w-full p-2 rounded bg-gray-200 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-wine"
+                        className="field"
                         value={sharedInfo.productGroupName}
                         onChange={(e) => handleChange('productGroupName', e.target.value)}
                         placeholder="e.g., Alcohol Ink - Blue"
                         required
                     />
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-ink/60 mt-1">
                         Enter the full product group name including variant details
                     </p>
                 </div>
@@ -288,11 +235,11 @@ export default function ProductGroupStep1Combined({
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
                     {/* Main Category */}
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Main Category <span className="text-red-500">*</span>
+                        <label className="label">
+                            Main Category <span className="text-red-600">*</span>
                         </label>
                         <select
-                            className="p-2 rounded bg-gray-200 w-full"
+                            className="field"
                             value={sharedInfo.mainCategory}
                             onChange={(e) => {
                                 handleChange('mainCategory', e.target.value);
@@ -312,11 +259,11 @@ export default function ProductGroupStep1Combined({
 
                     {/* Category */}
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Category <span className="text-red-500">*</span>
+                        <label className="label">
+                            Category <span className="text-red-600">*</span>
                         </label>
                         <select
-                            className="p-2 rounded bg-gray-200 w-full"
+                            className="field"
                             value={sharedInfo.category}
                             onChange={(e) => {
                                 handleChange('category', e.target.value);
@@ -336,11 +283,11 @@ export default function ProductGroupStep1Combined({
 
                     {/* Sub Category */}
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Sub Category <span className="text-gray-500">(Optional)</span>
+                        <label className="label">
+                            Sub Category <span className="text-ink/60">(Optional)</span>
                         </label>
                         <select
-                            className="p-2 rounded bg-gray-200 w-full"
+                            className="field"
                             value={sharedInfo.subCategory}
                             onChange={(e) => handleChange('subCategory', e.target.value)}
                             disabled={!sharedInfo.category}
@@ -357,27 +304,27 @@ export default function ProductGroupStep1Combined({
 
                 {/* Description */}
                 <div className="mb-6">
-                    <label className="text-lg font-medium block mb-2">
-                        Description <span className="text-red-500">*</span>
+                    <label className="label">
+                        Description <span className="text-red-600">*</span>
                     </label>
                     <textarea
-                        className="p-2 rounded bg-gray-200 w-full"
+                        className="field py-2"
                         rows={4}
                         value={sharedInfo.description}
                         onChange={(e) => handleChange('description', e.target.value)}
                         required
                         placeholder="Enter a brief description of the product group"
                     />
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-ink/60 mt-1">
                         This description will be shown for all variants in this group.
                     </p>
 
                     {/* Product Group Images */}
                     <div className="mb-6">
-                        <label className="text-lg font-medium block mb-2">
-                            Product Group Images <span className="text-red-500">*</span>
+                        <label className="label">
+                            Product Group Images <span className="text-red-600">*</span>
                         </label>
-                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-wine transition">
+                        <label className="drop flex-col p-6">
                             <input
                                 type="file"
                                 multiple
@@ -386,16 +333,11 @@ export default function ProductGroupStep1Combined({
                                     const files = Array.from(e.target.files);
                                     setGroupImageFiles(prev => [...prev, ...files]);
                                 }}
-                                className="hidden"
-                                id="group-image-upload"
+                                className="sr-only"
                             />
-                            <label htmlFor="group-image-upload" className="cursor-pointer">
-                                <div className="text-gray-600">
-                                    <p className="text-lg mb-2">📷 Click to upload images</p>
-                                    <p className="text-sm">Upload multiple images for Product Group</p>
-                                </div>
-                            </label>
-                        </div>
+                            <span className="text-base font-semibold text-ink">Upload images</span>
+                            <span>You can pick several for this product group</span>
+                        </label>
                         {(existingGroupImages?.length > 0 || (groupImageFiles && groupImageFiles.length > 0)) && (
                             <div className="mt-4 grid grid-cols-4 gap-2">
                                 {/* Existing Images */}
@@ -404,12 +346,13 @@ export default function ProductGroupStep1Combined({
                                         <img
                                             src={url}
                                             alt={`Existing Group ${idx + 1}`}
-                                            className="w-full h-24 object-cover rounded border"
+                                            className="w-full h-24 object-cover rounded-xl border"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => onRemoveExistingGroupImage && onRemoveExistingGroupImage(idx)}
-                                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                                            className="photo-x"
+                                            aria-label="Remove image"
                                         >
                                             ×
                                         </button>
@@ -422,7 +365,7 @@ export default function ProductGroupStep1Combined({
                                         <img
                                             src={URL.createObjectURL(file)}
                                             alt={`New Group ${idx + 1}`}
-                                            className="w-full h-24 object-cover rounded border"
+                                            className="w-full h-24 object-cover rounded-xl border"
                                         />
                                         <button
                                             type="button"
@@ -430,7 +373,8 @@ export default function ProductGroupStep1Combined({
                                                 const newFiles = groupImageFiles.filter((_, i) => i !== idx);
                                                 setGroupImageFiles(newFiles);
                                             }}
-                                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                                            className="photo-x"
+                                            aria-label="Remove image"
                                         >
                                             ×
                                         </button>
@@ -438,7 +382,7 @@ export default function ProductGroupStep1Combined({
                                 ))}
                             </div>
                         )}
-                        <p className="text-sm text-gray-500 mt-2">
+                        <p className="text-sm text-ink/60 mt-2">
                             Upload at least 1 image for the product group
                         </p>
                     </div>
@@ -446,8 +390,8 @@ export default function ProductGroupStep1Combined({
 
                 {/* Details (Rich Text Editor) */}
                 <div>
-                    <label className="text-lg font-medium block mb-2">
-                        Detailed Information <span className="text-gray-500">(Optional)</span>
+                    <label className="label">
+                        Detailed Information <span className="text-ink/60">(Optional)</span>
                     </label>
                     <JoditEditor
                         value={sharedInfo.details}
@@ -455,85 +399,61 @@ export default function ProductGroupStep1Combined({
                         tabIndex={1}
                         onChange={() => { }}
                     />
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-ink/60 mt-1">
                         Add detailed product information, specifications, usage instructions, etc.
                     </p>
                 </div>
             </div>
 
             {/* Product Variants Section with Tabs */}
-            <div className="bg-white p-6 rounded-lg shadow-md">
+            <div className="card p-4 md:p-6">
                 <h3 className="text-2xl font-bold mb-4">Product Variants</h3>
 
                 {/* Summary Stats */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded mb-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-mist rounded-xl mb-6">
                     <div>
-                        <p className="text-sm text-gray-600">Total Variants</p>
-                        <p className="text-2xl font-bold text-wine">{variants.length}</p>
+                        <p className="text-sm text-ink/60">Total Variants</p>
+                        <p className="text-xl font-bold text-wine">{variants.length}</p>
                     </div>
                     <div>
-                        <p className="text-sm text-gray-600">Total Quantity</p>
-                        <p className="text-2xl font-bold text-green-600">{totalQuantity}</p>
+                        <p className="text-sm text-ink/60">Total Quantity</p>
+                        <p className="text-2xl font-bold text-emerald-600">{totalQuantity}</p>
                     </div>
                     <div>
-                        <p className="text-sm text-gray-600">Price Range</p>
-                        <p className="text-2xl font-bold text-wine">
+                        <p className="text-sm text-ink/60">Price Range</p>
+                        <p className="text-xl font-bold text-wine">
                             {minPrice === maxPrice ? `৳${minPrice}` : `৳${minPrice} - ৳${maxPrice}`}
                         </p>
                     </div>
                     <div>
-                        <p className="text-sm text-gray-600">Low Stock Alert</p>
-                        <p className={`text-2xl font-bold ${totalQuantity < 10 ? 'text-red-600' : 'text-gray-400'}`}>
-                            {totalQuantity < 10 ? 'Yes ⚠️' : 'No ✓'}
+                        <p className="text-sm text-ink/60">Low Stock Alert</p>
+                        <p className={`text-2xl font-bold ${totalQuantity < 10 ? 'text-red-600' : 'text-ink/45'}`}>
+                            {totalQuantity < 10 ? 'Yes' : 'No'}
                         </p>
                     </div>
                 </div>
 
                 {/* Tabs with Add Variant Button */}
-                <div className="flex items-end gap-2 border-b-2 border-gray-300 mb-4">
-                    <div className="flex flex-1 flex-wrap">
-                        {variants.map((variant, index) => (
-                            <button
-                                key={index}
-                                type="button"
-                                onClick={() => setActiveTab(index)}
-                                className={`relative px-4 py-3 font-medium whitespace-nowrap transition rounded-t-lg border-t-2 border-x-2 ${activeTab === index
-                                    ? 'bg-white text-wine border-wine border-b-white -mb-0.5 z-10'
-                                    : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-                                    }`}
-                            >
-                                <div className="flex items-center gap-2">
-                                    <span>{variant.name || `Variant ${index + 1}`}</span>
-                                    {variants.length > 1 && (
-                                        <span
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleRemoveVariant(index);
-                                            }}
-                                            className="text-red-500 hover:text-red-700 transition cursor-pointer"
-                                            title="Remove variant"
-                                        >
-                                            <IoMdClose size={18} />
-                                        </span>
-                                    )}
-                                </div>
+                <div className="mb-4 flex flex-wrap gap-2">
+                    {variants.map((variant, index) => (
+                        <div key={index} className={`flex max-w-full items-center rounded-full ${activeTab === index ? 'bg-ink text-white' : 'border border-ink/10 bg-white'}`}>
+                            <button type="button" onClick={() => setActiveTab(index)} aria-pressed={activeTab === index} className="min-w-0 truncate rounded-full px-4 text-sm font-semibold">
+                                {variant.name || `Variant ${index + 1}`}
                             </button>
-                        ))}
-                    </div>
-
-                    {/* Add Variant Button next to tabs */}
-                    <button
-                        type="button"
-                        onClick={handleAddVariant}
-                        className="flex items-center gap-2 px-4 py-3 bg-wine text-white rounded-t-lg hover:bg-wine transition border-t-2 border-x-2 border-green-500"
-                    >
-                        <IoMdAdd className="text-xl" />
-                        <span className="font-medium">Add Variant</span>
+                            {variants.length > 1 && (
+                                <button type="button" onClick={() => handleRemoveVariant(index)} aria-label={`Remove ${variant.name || `variant ${index + 1}`}`} className="icon-btn">
+                                    <IoMdClose size={18} />
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                    <button type="button" onClick={handleAddVariant} className="btn-line text-sm">
+                        <IoMdAdd className="text-xl" /> Add variant
                     </button>
                 </div>
 
                 {/* Active Variant Card */}
-                <div className="border-2 border-gray-300 border-t-0 rounded-b-lg p-4 bg-gray-50">
+                <div>
                     {variants.map((variant, index) => (
                         <div
                             key={index}
@@ -556,22 +476,21 @@ export default function ProductGroupStep1Combined({
             </div>
 
             {/* Action Buttons */}
-            <div className="flex justify-between bg-white p-6 rounded-lg shadow-md">
+            <div className="card flex flex-wrap justify-between gap-2 p-4">
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="px-6 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition"
+                    className="btn-line"
                 >
                     Cancel
                 </button>
                 <button
                     type="submit"
-                    className="px-6 py-2 bg-wine text-white rounded hover:bg-wine transition flex items-center justify-center gap-2 min-w-[150px]"
+                    className="btn-wine"
                     disabled={loading}
                 >
                     {loading ? (
                         <>
-                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                             {isEditMode ? 'Saving...' : 'Processing...'}
                         </>
                     ) : (

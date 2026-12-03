@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
-import Swal from "sweetalert2";
+import toast from "react-hot-toast";
 import useAuth from "../../Hooks/useAuth";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import AuthCard, { Social } from "../../Components/AuthCard";
@@ -14,16 +14,6 @@ const CreateUser = () => {
   const navigate = useNavigate();
   const location = useLocation(); // Import useLocation to access `location`
 
-  const State = location?.state;
-
-  useEffect(() => {
-    // Ensure State is used appropriately
-    if (State) {
-      console.log("State available:", State);
-      // Perform any other necessary actions with State
-    }
-  }, [State]);
-
   const onSubmit = async (data) => {
     setLoader(true);
     const name = data?.name;
@@ -32,12 +22,7 @@ const CreateUser = () => {
 
     // Password validation
     if (password?.length < 6) {
-      Swal.fire({
-        title: "Warning!",
-        text: "Password must be at least 6 characters long.",
-        icon: "warning",
-        confirmButtonText: "Ok",
-      });
+      toast.error("Password must be at least 6 characters long.");
       setLoader(false);
       return;
     }
@@ -51,24 +36,12 @@ const CreateUser = () => {
       // Post user data to your API
       const response = await axiosPublic.post("/users", User);
       if (response.data.insertedId || response.data.modifiedCount > 0) {
-        Swal.fire({
-          position: "top-end",
-          title: "Success!",
-          text: "Account created successfully!",
-          icon: "success",
-          showConfirmButton: false,
-          timer: 1000,
-        });
+        toast.success("Account created successfully!");
         // Navigate to the intended location or default home page
         navigate(location?.state?.from || "/");
       }
     } catch (error) {
-      Swal.fire({
-        title: "Error!",
-        text: error.message,
-        icon: "error",
-        confirmButtonText: "Ok",
-      });
+      toast.error(error.message);
     } finally {
       setLoader(false);
     }
@@ -85,22 +58,11 @@ const CreateUser = () => {
 
       const response = await axiosPublic.post("/users", User);
       if (response.data.insertedId || response.data.modifiedCount > 0 || response?.status) {
-        Swal.fire({
-          position: "top-end",
-          icon: "success",
-          title: "Login Successfully!",
-          showConfirmButton: false,
-          timer: 1500,
-        });
+        toast.success("Login Successfully!");
         navigate(location?.state?.from || "/");
       }
     } catch (error) {
-      Swal.fire({
-        title: "Error!",
-        text: error.message || "Unable to login with Google.",
-        icon: "error",
-        confirmButtonText: "Ok",
-      });
+      toast.error(error.message || "Unable to login with Google.");
     }
   };
 
@@ -115,22 +77,11 @@ const CreateUser = () => {
 
       const response = await axiosPublic.post("/users", User);
       if (response.data.insertedId || response?.status) {
-        Swal.fire({
-          position: "top-end",
-          icon: "success",
-          title: "Login Successfully!",
-          showConfirmButton: false,
-          timer: 1500,
-        });
+        toast.success("Login Successfully!");
         navigate(location?.state?.from || "/");
       }
     } catch (error) {
-      Swal.fire({
-        title: "Error!",
-        text: error.message || "Unable to login with Facebook.",
-        icon: "error",
-        confirmButtonText: "Ok",
-      });
+      toast.error(error.message || "Unable to login with Facebook.");
     }
   };
 
@@ -151,7 +102,7 @@ const CreateUser = () => {
       </form>
       <p className="text-center">
         Already have an account?{" "}
-        <Link to="/login" state={location?.state} className="font-semibold text-wine underline">Sign in</Link>
+        <Link to="/login" state={location?.state} className="font-semibold text-wine underline touch:inline-flex touch:min-h-11 touch:min-w-11 touch:items-center">Sign in</Link>
       </p>
     </AuthCard>
   );

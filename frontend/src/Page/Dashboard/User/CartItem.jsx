@@ -36,7 +36,7 @@ export default function CartItem({ product, reload }) {
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start gap-2">
-          <Link to={url} className="line-clamp-2 flex-1 font-semibold hover:text-wine">
+          <Link to={url} className="line-clamp-2 flex-1 font-semibold hover:text-wine touch:min-h-11">
             {product.name}{product.variant?.name ? ` (${product.variant.name})` : ""}
           </Link>
           <button type="button" onClick={remove} disabled={busy} aria-label={`Remove ${product.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl text-ink/50 hover:bg-red-50 hover:text-red-600">
@@ -45,7 +45,7 @@ export default function CartItem({ product, reload }) {
         </div>
         {soldOut && <p className="text-sm font-semibold text-red-600">Sold out. Remove it to order.</p>}
         {short && (
-          <button type="button" onClick={() => setQty(product.quantity)} className="self-start text-sm font-semibold text-red-600 underline">
+          <button type="button" onClick={() => setQty(product.quantity)} className="self-start text-sm font-semibold text-red-600 underline touch:min-h-11">
             Only {product.quantity} left. Use {product.quantity}
           </button>
         )}

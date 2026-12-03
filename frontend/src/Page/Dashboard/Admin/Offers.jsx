@@ -1,76 +1,42 @@
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
-import Swal from "sweetalert2";
+import { ask } from "../../../Components/Dialog";
+import { failed } from "../../../Components/notify";
 
 export default function Offers() {
   const axiosPublic = useAxiosPublic();
   const [presentOffer, setPresentOffer] = useState([]);
-  const [updateOffer, setUpdateOffer] = useState(false);
+  const [updateOffer, setUpdateOffer] = useState("");
   const [change, setChange] = useState(false);
 
   useEffect(() => {
     axiosPublic.get(`/offertag`).then((data) => {
-        setPresentOffer(data?.data);
-        setUpdateOffer(data?.data[0].offer);
+      setPresentOffer(data?.data);
+      setUpdateOffer(data?.data?.[0]?.offer || "");
     });
     setChange(false);
   }, [axiosPublic, change]);
 
-  // Handle updating a offer
-  const handleUpdate = (id) => {
-    Swal.fire({
-      title: "Are you sure?",
-      text: "You want to update offer?",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#7d2249",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, update it!",
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        axiosPublic
-          .patch(`/offertag/${id}`, {
-            updateOffer
-          })
-          .then((res) => {
-            if (res.data?.modifiedCount > 0) {
-              Swal.fire({
-                title: "Updated Successfully!",
-                icon: "success",
-              });
-              setChange(true);
-            }
-          });
+  const handleUpdate = async (id) => {
+    if (!(await ask({ title: "Update the shop notice?", ok: "Yes, update it" }))) return;
+    try {
+      const res = await axiosPublic.patch(`/offertag/${id}`, { updateOffer });
+      if (res.data?.modifiedCount > 0) {
+        toast.success("Notice updated");
+        setChange(true);
       }
-    });
+    } catch (err) {
+      failed(err, "The notice was not updated.");
+    }
   };
 
-  return (
-    <div className="space-y-5">
-      <h1 className="text-3xl font-semibold text-center underline">
-        Present Offer
-      </h1>
-      <div>
-        {presentOffer?.map((offer) => (
-          <div key={offer?._id} className="space-y-3">
-            <textarea
-              name=""
-              id=""
-              rows={3}
-              value={updateOffer}
-              onChange={e => setUpdateOffer(e.target.value)}
-              className="w-full p-2 rounded-md text-xl"
-              placeholder="Update Offer..."
-            ></textarea>
-            <button
-                onClick={() => handleUpdate(offer?._id)}
-                className="px-3 py-1 text-lg bg-wine text-white rounded-lg hover:bg-wine transition"
-              >
-                Confirm Update
-              </button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return presentOffer?.map((offer) => (
+    <section key={offer?._id} className="card space-y-3 p-4 md:p-5">
+      <label className="block"><span className="label">Shop notice</span>
+        <textarea rows={3} value={updateOffer} onChange={(e) => setUpdateOffer(e.target.value)} className="field py-2" placeholder="Shown in the ticker under the menu" />
+      </label>
+      <button type="button" onClick={() => handleUpdate(offer?._id)} className="btn-wine">Update notice</button>
+    </section>
+  ));
 }

@@ -44,7 +44,7 @@ export default function OrderCard({ order, admin = false, children }) {
           <li key={i._id} className="flex items-center gap-3 py-2">
             <img src={i.images?.[0]} alt="" loading="lazy" className="h-14 w-14 rounded-xl object-cover" />
             <div className="min-w-0 flex-1">
-              <Link to={`/products/${i.name}`} className="line-clamp-1 font-semibold hover:text-wine">{i.name}</Link>
+              <Link to={`/products/${i.name}`} className="line-clamp-2 font-semibold hover:text-wine touch:min-h-11">{i.name}</Link>
               <p className="text-sm text-ink/60">Qty {i.orderedQuantity}{admin && i.code ? ` · ${i.code}` : ""}</p>
             </div>
             <p className="font-semibold">{money(finalPrice(i) * i.orderedQuantity)}</p>
@@ -54,7 +54,7 @@ export default function OrderCard({ order, admin = false, children }) {
       <div className="grid gap-3 border-t border-ink/10 pt-3 sm:grid-cols-2">
         <address className="text-sm not-italic">
           <span className="block font-semibold">{order.name}</span>
-          <a href={`tel:${order.phone}`} className="block text-resin underline">{order.phone}</a>
+          <a href={`tel:${order.phone}`} className="block text-resin underline touch:flex touch:min-h-11 touch:items-center">{order.phone}</a>
           <span className="block text-ink/70">{order.address}</span>
         </address>
         <dl className="text-sm sm:text-right">

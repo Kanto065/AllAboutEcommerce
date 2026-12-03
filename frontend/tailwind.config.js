@@ -1,5 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  // phones fake hover on tap and then leave it stuck, so hover styles only apply to a real pointer
+  future: { hoverOnlyWhenSupported: true },
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
@@ -18,5 +20,6 @@ export default {
       boxShadow: { card: "0 1px 2px rgb(28 36 64 / .06), 0 6px 20px -12px rgb(28 36 64 / .18)" },
     },
   },
-  plugins: [],
+  // touch:min-h-11 gives fingers a 44px target without loosening the desktop layout
+  plugins: [({ addVariant }) => addVariant("touch", "@media (pointer: coarse)")],
 };

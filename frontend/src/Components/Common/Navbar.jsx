@@ -8,6 +8,7 @@ import useAuth from "../../Hooks/useAuth";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
 import { Link, useLocation } from "react-router-dom";
 import InstallApp from "./InstallApp";
+import Dialog from "../Dialog";
 import useMainCategories from "../../Hooks/useMainCategories";
 import useCategories from "../../Hooks/useCategories";
 import useSubCategories from "../../Hooks/useSubCategories";
@@ -85,7 +86,7 @@ const Navbar = () => {
   ];
 
   const badge = (n) =>
-    n > 0 && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-wine px-1 text-[10px] font-bold text-white">{n}</span>;
+    n > 0 && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-wine px-1 text-[10px] font-bold leading-none text-white">{n}</span>;
   const iconBtn = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl hover:bg-wine-tint hover:text-wine";
 
   return (
@@ -93,7 +94,7 @@ const Navbar = () => {
       <header className="sticky top-0 z-[200] border-b border-ink/10 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="wrap flex h-16 items-center gap-2 md:h-20 md:gap-4">
           <button className={iconBtn} onClick={() => setMenu(true)} aria-label="Open menu"><MdMenu /></button>
-          <Link to="/" className="flex shrink-0 items-center gap-2">
+          <Link to="/" className="flex shrink-0 items-center gap-2 touch:min-h-11">
             <img src="/icons/mark.png" alt="" className="h-10 w-10 md:h-12 md:w-12" />
             <span className="font-display text-base font-extrabold uppercase leading-none tracking-tight md:text-xl">
               All About <span className="text-wine">Craft BD</span>
@@ -105,16 +106,16 @@ const Navbar = () => {
           <button className={`${iconBtn} ml-auto ${onListing ? "invisible" : "md:hidden"}`} onClick={() => setSearch(true)} aria-label="Search"><IoSearch /></button>
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Account">
             {headerLinks.map((t) => (
-              <Link key={t.label} to={t.to} aria-label={t.label} title={t.label} className={iconBtn}>
+              <Link key={t.label} to={t.to} aria-label={t.label} className={iconBtn}>
                 <span className="relative">{t.icon}{badge(t.count)}</span>
               </Link>
             ))}
           </nav>
         </div>
-        <ul className={`no-bar wrap gap-2 overflow-x-auto pb-2 ${onListing ? "hidden" : "flex"}`}>
+        <ul className={`no-bar wrap min-h-[42px] gap-2 overflow-x-auto pb-2 touch:min-h-[52px] ${onListing ? "hidden" : "flex"}`}>
           {mainCategories?.map((c) => (
             <li key={c?._id} className="shrink-0">
-              <Link to={`/products?maincategory=${c?._id}`} className="block rounded-full border border-ink/10 px-4 py-1.5 text-sm font-semibold hover:border-wine hover:bg-wine-tint hover:text-wine">
+              <Link to={`/products?maincategory=${c?._id}`} className="flex items-center rounded-full border border-ink/10 px-4 py-1.5 touch:min-h-11 text-sm font-semibold hover:border-wine hover:bg-wine-tint hover:text-wine">
                 {c?.name}
               </Link>
             </li>
@@ -123,14 +124,14 @@ const Navbar = () => {
       </header>
 
       {search && (
-        <div className="fixed inset-0 z-[310] bg-ink/50 p-4" onClick={closeSearch}>
-          <div onClick={(e) => e.stopPropagation()} className="mx-auto mt-4 flex max-h-[80vh] max-w-2xl flex-col rounded-3xl bg-white p-4 md:mt-16">
+        <Dialog label="Search products" className="search-box" onClose={closeSearch}>
+          <div className="flex max-h-[80dvh] flex-col p-4">
             <div className="flex gap-2">
-              <input autoFocus value={searchText} onChange={(e) => setSearchText(e.target.value)} onKeyDown={(e) => e.key === "Escape" && closeSearch()}
-                className="h-12 w-full rounded-full bg-mist px-5 text-base" placeholder="Search All About Craft BD" aria-label="Search products" />
-              <button onClick={closeSearch} className={iconBtn} aria-label="Close search"><IoIosClose className="text-4xl" /></button>
+              <input data-autofocus value={searchText} onChange={(e) => setSearchText(e.target.value)} enterKeyHint="search" onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                className="h-12 w-full min-w-0 rounded-full bg-mist px-5 text-base" placeholder="Search All About Craft BD" aria-label="Search products" />
+              <button type="button" onClick={closeSearch} className={iconBtn} aria-label="Close search"><IoIosClose className="text-4xl" /></button>
             </div>
-            <div className="mt-3 overflow-y-auto">
+            <div className="mt-3 overflow-y-auto overscroll-contain">
               {searchProducts && searchProducts.map((p) => (
                 <Link key={p?._id} to={`/products/${p?.name}`} onClick={closeSearch} className="flex items-center gap-3 rounded-xl p-2 hover:bg-wine-tint">
                   <img src={p?.images?.[0]} alt="" className="h-12 w-12 rounded-lg object-cover" />
@@ -139,12 +140,12 @@ const Navbar = () => {
               ))}
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
-      <div onClick={closeMenu} className={`fixed inset-0 z-[300] bg-ink/50 transition-opacity ${menu ? "visible opacity-100" : "invisible opacity-0"}`}>
-        <div onClick={(e) => e.stopPropagation()} className={`h-full w-[85%] max-w-80 overflow-y-auto bg-white transition-transform duration-300 ${menu ? "translate-x-0" : "-translate-x-full"}`}>
-          <div className="flex items-center justify-between border-b p-3">
+      {menu && (
+        <Dialog label="Categories" className="drawer" onClose={closeMenu}>
+          <div className="flex items-center justify-between border-b border-ink/10 p-3">
             <p className="font-display text-xl font-bold">Categories</p>
             <button className={iconBtn} onClick={closeMenu} aria-label="Close menu"><IoIosClose className="text-4xl" /></button>
           </div>
@@ -194,10 +195,10 @@ const Navbar = () => {
             })}
           </ul>
           <div className="p-4"><InstallApp /></div>
-        </div>
-      </div>
+        </Dialog>
+      )}
 
-      <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-[200] border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="App" className="tab-bar fixed inset-x-0 bottom-0 z-[200] border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="grid grid-cols-4">
           {tabs.map((t) => {
             const active = pathname === t.to;

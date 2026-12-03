@@ -3,7 +3,7 @@ import useAuth from "../../Hooks/useAuth";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import toast from "react-hot-toast";
 import AuthCard, { Social } from "../../Components/AuthCard";
 
 const Login = () => {
@@ -37,13 +37,7 @@ const Login = () => {
 
       const response = await axiosPublic.post("/users", DatabaseUser);
       if (response.data.insertedId || response?.status) {
-        Swal.fire({
-          position: "top-end",
-          icon: "success",
-          title: "Login Successfully!",
-          showConfirmButton: false,
-          timer: 1500,
-        });
+        toast.success("Login Successfully!");
         // Navigate to the intended location or default home page
         if (State) {
           navigate(State?.from);
@@ -52,12 +46,7 @@ const Login = () => {
         }
       }
     } catch (error) {
-      Swal.fire({
-        title: "Warning!",
-        text: error.message,
-        icon: "warning",
-        confirmButtonText: "Ok",
-      });
+      toast.error(error.message);
     } finally {
       setLoader(false);
     }
@@ -75,13 +64,7 @@ const Login = () => {
       // Post user data to your API
       const response = await axiosPublic.post("/users", User);
       if (response.data.insertedId || response?.status) {
-        Swal.fire({
-          position: "top-end",
-          icon: "success",
-          title: "Login Successfully!",
-          showConfirmButton: false,
-          timer: 1500,
-        });
+        toast.success("Login Successfully!");
         // Navigate to the intended location or default home page
         if (State) {
           navigate(State?.from);
@@ -90,14 +73,7 @@ const Login = () => {
         }
       }
     } catch (error) {
-      Swal.fire({
-        title: "Error!",
-        text: `An error occurred: ${
-          error.message || "Unable to login with Google."
-        }`,
-        icon: "error",
-        confirmButtonText: "Ok",
-      });
+      toast.error(`An error occurred: ${error.message || "Unable to login with Google."}`);
     }
   };
 
@@ -112,13 +88,7 @@ const Login = () => {
 
       const response = await axiosPublic.post("/users", User);
       if (response.data.insertedId || response?.status) {
-        Swal.fire({
-          position: "top-end",
-          icon: "success",
-          title: "Login Successfully!",
-          showConfirmButton: false,
-          timer: 1500,
-        });
+        toast.success("Login Successfully!");
         if (State) {
           navigate(State?.from);
         } else {
@@ -126,14 +96,7 @@ const Login = () => {
         }
       }
     } catch (error) {
-      Swal.fire({
-        title: "Error!",
-        text: `An error occurred: ${
-          error.message || "Unable to login with Facebook."
-        }`,
-        icon: "error",
-        confirmButtonText: "Ok",
-      });
+      toast.error(`An error occurred: ${error.message || "Unable to login with Facebook."}`);
     }
   };
 
@@ -147,12 +110,12 @@ const Login = () => {
         <label className="block"><span className="label">Password</span>
           <input type="password" autoComplete="current-password" className="field" {...register("password", { required: true })} />
         </label>
-        <p className="text-right text-sm"><Link to="/forget" className="font-semibold text-wine underline">Forgot password?</Link></p>
+        <p className="text-right text-sm"><Link to="/forget" className="font-semibold text-wine underline touch:inline-flex touch:min-h-11 touch:min-w-11 touch:items-center">Forgot password?</Link></p>
         <button type="submit" className="btn-wine w-full disabled:opacity-50" disabled={loader}>{loader ? "Please wait..." : "Sign in"}</button>
       </form>
       <p className="text-center">
         New here?{" "}
-        <Link to="/signup" state={location?.state} className="font-semibold text-wine underline">Create an account</Link>
+        <Link to="/signup" state={location?.state} className="font-semibold text-wine underline touch:inline-flex touch:min-h-11 touch:min-w-11 touch:items-center">Create an account</Link>
       </p>
     </AuthCard>
   );

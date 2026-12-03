@@ -27,13 +27,13 @@ export default function Product({ product }) {
           <div className="no-bar flex gap-1.5 overflow-x-auto">
             {images.slice(0, 5).map((img, idx) => (
               <button type="button" key={img} onMouseEnter={() => setSelected(idx)} onClick={() => setSelected(idx)} aria-label={`Photo ${idx + 1}`}
-                className={`h-8 w-8 shrink-0 overflow-hidden rounded-lg border-2 ${selected === idx ? "border-wine" : "border-transparent"}`}>
+                className={`h-8 w-8 shrink-0 overflow-hidden rounded-lg border-2 touch:h-11 touch:w-11 ${selected === idx ? "border-wine" : "border-transparent"}`}>
                 <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
         )}
-        <Link to={url} className="line-clamp-2 font-semibold leading-snug hover:text-wine md:text-lg">{name}</Link>
+        <Link to={url} className="line-clamp-2 font-semibold leading-snug hover:text-wine touch:min-h-11 md:text-lg">{name}</Link>
         <div className="mt-auto flex items-end justify-between gap-2">
           <div>
             {hasOptions && <p className="text-xs font-semibold text-resin">{options > 1 ? `${options} options` : "Options"}</p>}

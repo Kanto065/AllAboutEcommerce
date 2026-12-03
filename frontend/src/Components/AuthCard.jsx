@@ -2,7 +2,7 @@ import { Helmet } from "react-helmet-async";
 
 export default function AuthCard({ title, sub, children }) {
   return (
-    <main className="wrap flex min-h-[70vh] items-start justify-center py-8">
+    <main className="wrap flex min-h-[70svh] items-start justify-center py-8">
       <Helmet><title>{`All About Craft BD | ${title}`}</title></Helmet>
       <div className="card w-full max-w-md space-y-4 p-6 md:p-8">
         <div className="text-center">

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ask } from '../Dialog';
 
 const InAppBrowserRedirect = () => {
   useEffect(() => {
@@ -14,8 +15,8 @@ const InAppBrowserRedirect = () => {
         // Android: Trigger the intent to show all available browsers
         window.location.href = `intent://${currentUrl.replace(/^https?:\/\//, '')}#Intent;scheme=https;end`;
       } else if (/iPhone|iPad|iPod/i.test(userAgent)) {
-        // iOS: Show alert to open in Safari or another secure browser
-        alert("Please open this link in Safari or a secure browser.");
+        // iOS: ask them to open it in Safari or another secure browser
+        ask({ title: "Open in your browser", text: "Please open this link in Safari or a secure browser.", ok: "OK", cancel: "" });
       }
     }
   }, []);

@@ -28,7 +28,7 @@ export default function Cart() {
         variantName: cart.map((i) => i.variant?.name || "no-variant"),
       });
       if (!res?.data?.orderResult?.insertedId) return failed(null, "The order was not created.");
-            reload();
+      reload();
       refetch();
       navigate("/dashboard/purchase", { state: { placed: true } });
     } catch (err) {

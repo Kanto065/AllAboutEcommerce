@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import Swal from "sweetalert2";
 import toast from "react-hot-toast";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
 import { IoSearch } from "react-icons/io5";
 import useAllProducts from "../../../Hooks/useAllProducts";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
 import { failed } from "../../../Components/notify";
+import { ask } from "../../../Components/Dialog";
 import { Chip, PageHead, finalPrice, money } from "../../../Components/ui";
 import AddProduct from "./AddProduct";
 import AddProductGroup from "./AddProductGroup";
@@ -28,8 +28,7 @@ export default function AllProduct() {
   );
 
   const remove = async (p) => {
-    const { isConfirmed } = await Swal.fire({ title: `Delete "${p.name}"?`, text: "This cannot be undone.", icon: "warning", showCancelButton: true, confirmButtonText: "Delete product", confirmButtonColor: "#dc2626" });
-    if (!isConfirmed) return;
+    if (!(await ask({ title: `Delete "${p.name}"?`, text: "This cannot be undone.", ok: "Delete product", danger: true }))) return;
     try {
       await axiosPublic.delete(`/deleteProduct/${p._id}`);
       await refetch();
@@ -66,7 +65,7 @@ export default function AllProduct() {
           <li key={p._id} className="flex items-center gap-3 p-3">
             <img src={p.images?.[0]} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
             <div className="min-w-0 flex-1">
-              <Link to={`/products/${p.name}`} className="line-clamp-1 font-semibold hover:text-wine">{p.name}</Link>
+              <Link to={`/products/${p.name}`} className="line-clamp-2 font-semibold hover:text-wine touch:min-h-11">{p.name}</Link>
               <p className="truncate text-sm text-ink/60">{[p.mainCategory, p.category, p.subCategory].filter(Boolean).join(" / ")}</p>
               <p className="text-sm">
                 <span className="font-semibold text-wine">{money(finalPrice(p))}</span>

@@ -31,8 +31,8 @@ export default function Hero() {
         <h1 lang="bn" className="max-w-2xl text-3xl font-extrabold leading-tight md:text-5xl">
           বাংলাদেশের সর্বপ্রথম <span className="text-wine">আর্ট এন্ড ক্রাফট</span> ইপোক্সি রেজিন
         </h1>
-        <div className="flex gap-3">
-          <Link to="/products" className="btn-wine flex-1 md:flex-none">Shop all products</Link>
+        <div className="flex gap-3 md:shrink-0">
+          <Link to="/products" className="btn-wine flex-auto whitespace-nowrap px-3 md:flex-none md:px-5">Shop all products</Link>
           <a href="https://m.me/AllaboutcraftBD" target="_blank" rel="noreferrer" className="btn-line flex-1 md:flex-none">
             Message us
           </a>

@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { MdPersonOutline, MdOutlineShoppingBag, MdFavoriteBorder, MdLocalShipping, MdListAlt, MdInventory2, MdCategory, MdStarOutline, MdImage, MdPeopleOutline, MdLogout } from "react-icons/md";
 import toast from "react-hot-toast";
 import useAuth from "../Hooks/useAuth";
@@ -17,7 +18,16 @@ export default function Dashboard() {
   const [wish] = useWish();
   const [orders] = usePurchased();
   const navigate = useNavigate();
+  const nav = useRef(null);
+  const { pathname } = useLocation();
+
   const admin = me?.role === "admin";
+
+  // on a phone the menu is a swipeable row: keep the current page's tab in view
+  useEffect(() => {
+    const tab = nav.current.querySelector("[aria-current=page]");
+    if (tab) nav.current.scrollLeft = tab.offsetLeft - (nav.current.clientWidth - tab.offsetWidth) / 2;
+  }, [pathname, admin]);
 
   const profile = ["/dashboard", "Profile", MdPersonOutline];
   const groups = admin
@@ -48,8 +58,8 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="wrap grid min-h-screen items-start gap-5 py-5 lg:grid-cols-[250px_1fr]">
-      <nav aria-label="Account" className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 lg:sticky lg:top-36 lg:mx-0 lg:block lg:space-y-4 lg:rounded-2xl lg:bg-white lg:p-3 lg:shadow-card">
+    <div className="wrap grid min-h-[100svh] grid-cols-1 content-start items-start gap-5 py-5 lg:grid-cols-[250px_1fr]">
+      <nav ref={nav} aria-label="Account" className="no-bar relative -mx-4 flex gap-2 overflow-x-auto px-4 lg:sticky lg:top-36 lg:mx-0 lg:block lg:space-y-4 lg:rounded-2xl lg:bg-white lg:p-3 lg:shadow-card">
         {groups.map(([title, items]) => (
           <div key={title} className="contents lg:block lg:space-y-1">
             <p className="hidden px-4 text-xs font-bold text-ink/45 lg:block">{title}</p>

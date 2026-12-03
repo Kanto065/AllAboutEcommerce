@@ -131,22 +131,22 @@ export default function AddProduct({ setAdd, setReload }) {
                 <title>All About Craft BD | Add Product</title>
             </Helmet>
 
-            <form onSubmit={handleSubmit} className="space-y-6 bg-white p-6 rounded-lg shadow-md max-w-5xl mx-auto">
+            <form onSubmit={handleSubmit} className="card mx-auto max-w-5xl space-y-6 p-4 md:p-6">
                 <div>
                     <h3 className="text-2xl font-bold mb-4">Add Single Product</h3>
-                    <p className="text-gray-600 mb-6">
+                    <p className="text-ink/60 mb-6">
                         Add a single product without variants. For products with variants, use "Add Product With Variants".
                     </p>
                 </div>
 
                 {/* Product Name */}
                 <div>
-                    <label className="text-lg font-medium block mb-2">
-                        Product Name <span className="text-red-500">*</span>
+                    <label className="label">
+                        Product Name <span className="text-red-600">*</span>
                     </label>
                     <input
                         type="text"
-                        className="p-2 rounded bg-gray-200 w-full"
+                        className="field"
                         value={formData.name}
                         onChange={(e) => handleChange('name', e.target.value)}
                         required
@@ -157,11 +157,11 @@ export default function AddProduct({ setAdd, setReload }) {
                 {/* Categories */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Main Category <span className="text-red-500">*</span>
+                        <label className="label">
+                            Main Category <span className="text-red-600">*</span>
                         </label>
                         <select
-                            className="p-2 rounded bg-gray-200 w-full"
+                            className="field"
                             value={formData.mainCategory}
                             onChange={(e) => {
                                 handleChange('mainCategory', e.target.value);
@@ -180,11 +180,11 @@ export default function AddProduct({ setAdd, setReload }) {
                     </div>
 
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Category <span className="text-red-500">*</span>
+                        <label className="label">
+                            Category <span className="text-red-600">*</span>
                         </label>
                         <select
-                            className="p-2 rounded bg-gray-200 w-full"
+                            className="field"
                             value={formData.category}
                             onChange={(e) => {
                                 handleChange('category', e.target.value);
@@ -203,11 +203,11 @@ export default function AddProduct({ setAdd, setReload }) {
                     </div>
 
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Sub Category <span className="text-gray-500">(Optional)</span>
+                        <label className="label">
+                            Sub Category <span className="text-ink/60">(Optional)</span>
                         </label>
                         <select
-                            className="p-2 rounded bg-gray-200 w-full"
+                            className="field"
                             value={formData.subCategory}
                             onChange={(e) => handleChange('subCategory', e.target.value)}
                             disabled={!formData.category}
@@ -225,12 +225,13 @@ export default function AddProduct({ setAdd, setReload }) {
                 {/* Pricing */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Price (৳) <span className="text-red-500">*</span>
+                        <label className="label">
+                            Price (৳) <span className="text-red-600">*</span>
                         </label>
                         <input
                             type="number"
-                            className="p-2 rounded bg-gray-200 w-full"
+                            inputMode="numeric"
+                            className="field"
                             value={formData.price}
                             onChange={(e) => handleChange('price', e.target.value)}
                             required
@@ -240,12 +241,13 @@ export default function AddProduct({ setAdd, setReload }) {
                     </div>
 
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Cost (৳) <span className="text-red-500">*</span>
+                        <label className="label">
+                            Cost (৳) <span className="text-red-600">*</span>
                         </label>
                         <input
                             type="number"
-                            className="p-2 rounded bg-gray-200 w-full"
+                            inputMode="numeric"
+                            className="field"
                             value={formData.cost}
                             onChange={(e) => handleChange('cost', e.target.value)}
                             required
@@ -255,12 +257,13 @@ export default function AddProduct({ setAdd, setReload }) {
                     </div>
 
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Quantity <span className="text-red-500">*</span>
+                        <label className="label">
+                            Quantity <span className="text-red-600">*</span>
                         </label>
                         <input
                             type="number"
-                            className="p-2 rounded bg-gray-200 w-full"
+                            inputMode="numeric"
+                            className="field"
                             value={formData.quantity}
                             onChange={(e) => handleChange('quantity', e.target.value)}
                             required
@@ -270,12 +273,13 @@ export default function AddProduct({ setAdd, setReload }) {
                     </div>
 
                     <div>
-                        <label className="text-lg font-medium block mb-2">
+                        <label className="label">
                             Discount (%)
                         </label>
                         <input
                             type="number"
-                            className="p-2 rounded bg-gray-200 w-full"
+                            inputMode="decimal"
+                            className="field"
                             value={formData.discount}
                             onChange={(e) => handleChange('discount', e.target.value)}
                             min="0"
@@ -287,17 +291,17 @@ export default function AddProduct({ setAdd, setReload }) {
 
                 {/* Profit Margin Display */}
                 {formData.price > 0 && formData.cost > 0 && (
-                    <div className="p-2 bg-green-50 border border-green-200 rounded">
-                        <p className="text-sm text-green-700">
-                            💰 Profit Margin: <strong>{((formData.price - formData.cost) / formData.price * 100).toFixed(1)}%</strong> (৳{formData.price - formData.cost} per unit)
+                    <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <p className="text-sm text-emerald-700">
+                            Profit Margin: <strong>{((formData.price - formData.cost) / formData.price * 100).toFixed(1)}%</strong> (৳{formData.price - formData.cost} per unit)
                         </p>
                     </div>
                 )}
 
                 {/* Images */}
                 <div>
-                    <label className="text-lg font-medium block mb-2">
-                        Product Images <span className="text-red-500">*</span>
+                    <label className="label">
+                        Product Images <span className="text-red-600">*</span>
                     </label>
 
                     {imagePreviews.length > 0 && (
@@ -307,12 +311,13 @@ export default function AddProduct({ setAdd, setReload }) {
                                     <img
                                         src={preview}
                                         alt={`Preview ${idx + 1}`}
-                                        className="w-full h-20 object-cover rounded border border-gray-300"
+                                        className="w-full h-20 object-cover rounded-xl border border-ink/15"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => handleRemoveImage(idx)}
-                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                                        className="photo-x"
+                                        aria-label="Remove image"
                                     >
                                         ×
                                     </button>
@@ -322,32 +327,32 @@ export default function AddProduct({ setAdd, setReload }) {
                     )}
 
                     {/* Upload Button with Dashed Border */}
-                    <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-wine hover:bg-wine-tint transition">
-                        <FaImage className="text-gray-500" />
-                        <span className="text-sm text-gray-600">
+                    <label className="drop">
+                        <FaImage className="text-ink/60" />
+                        <span className="text-sm text-ink/60">
                             {imagePreviews.length > 0 ? 'Add More Images' : 'Upload Images'}
                         </span>
                         <input
                             type="file"
-                            className="hidden"
+                            className="sr-only"
                             accept="image/*"
                             multiple
                             onChange={handleImageChange}
                             required={images.length === 0}
                         />
                     </label>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-ink/60 mt-1">
                         Upload multiple images. First image will be the main image.
                     </p>
                 </div>
 
                 {/* Description */}
                 <div>
-                    <label className="text-lg font-medium block mb-2">
-                        Description <span className="text-red-500">*</span>
+                    <label className="label">
+                        Description <span className="text-red-600">*</span>
                     </label>
                     <textarea
-                        className="p-2 rounded bg-gray-200 w-full"
+                        className="field py-2"
                         rows={4}
                         value={formData.description}
                         onChange={(e) => handleChange('description', e.target.value)}
@@ -358,8 +363,8 @@ export default function AddProduct({ setAdd, setReload }) {
 
                 {/* Details */}
                 <div>
-                    <label className="text-lg font-medium block mb-2">
-                        Detailed Information <span className="text-gray-500">(Optional)</span>
+                    <label className="label">
+                        Detailed Information <span className="text-ink/60">(Optional)</span>
                     </label>
                     <JoditEditor
                         value={formData.details}
@@ -370,23 +375,22 @@ export default function AddProduct({ setAdd, setReload }) {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex justify-between pt-4 border-t">
+                <div className="flex flex-wrap justify-between gap-2 border-t border-ink/10 pt-4">
                     <button
                         type="button"
                         onClick={() => setAdd(false)}
-                        className="px-6 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition"
+                        className="btn-line"
                         disabled={loading}
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
-                        className="px-6 py-2 bg-wine text-white rounded hover:bg-wine transition flex items-center gap-2"
+                        className="btn-wine"
                         disabled={loading}
                     >
                         {loading ? (
                             <>
-                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                 Adding...
                             </>
                         ) : (
@@ -397,7 +401,7 @@ export default function AddProduct({ setAdd, setReload }) {
 
                 {/* Message */}
                 {message && (
-                    <div className={`p-4 rounded ${message.includes('success') ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                    <div className={`p-4 rounded-xl ${message.includes('success') ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
                         {message}
                     </div>
                 )}

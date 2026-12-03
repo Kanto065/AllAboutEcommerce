@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
-import Swal from "sweetalert2";
 import toast from "react-hot-toast";
 import { IoPersonCircle, IoSearch } from "react-icons/io5";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
 import useAuth from "../../../Hooks/useAuth";
 import { failed } from "../../../Components/notify";
+import { ask } from "../../../Components/Dialog";
 import { Chip, PageHead } from "../../../Components/ui";
 
 export default function AllUsers() {
@@ -22,11 +22,8 @@ export default function AllUsers() {
 
   const changeRole = async (u) => {
     const status = u.role === "admin" ? "user" : "admin";
-    const { isConfirmed } = await Swal.fire({
-      title: status === "admin" ? "Make this person an admin?" : "Remove admin access?",
-      text: u.email, icon: "warning", showCancelButton: true, confirmButtonText: "Yes, change", confirmButtonColor: "#7d2249",
-    });
-    if (!isConfirmed) return;
+    const title = status === "admin" ? "Make this person an admin?" : "Remove admin access?";
+    if (!(await ask({ title, text: u.email, ok: "Yes, change" }))) return;
     try {
       await axiosPublic.patch(`/updateUserRole/${u.email}`, { status });
       await refetch();
@@ -51,7 +48,7 @@ export default function AllUsers() {
         {list.slice(0, limit).map((u) => (
           <li key={u._id} className="flex flex-wrap items-center gap-3 p-3">
             {u.image ? <img src={u.image} alt="" loading="lazy" className="h-11 w-11 rounded-full object-cover" /> : <IoPersonCircle className="text-[44px] text-ink/30" />}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-48 flex-1 basis-0">
               <p className="truncate font-semibold">{u.name || "No name"}</p>
               <p className="truncate text-sm text-ink/60">{u.email}{u.phone ? ` · ${u.phone}` : ""}</p>
             </div>

@@ -103,11 +103,11 @@ export default function ProductDetails() {
   const shown = variants.filter((v) => v.name?.toLowerCase().includes(filter.toLowerCase()));
 
   return (
-    <main className="wrap space-y-10 py-4 pb-28 lg:pb-12">
+    <main className="wrap space-y-10 py-4 pb-10 lg:pb-12">
       <Helmet><title>{`${current.name} | All About Craft BD`}</title></Helmet>
       <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-sm text-ink/60">
-        <Link to="/products" className="hover:text-wine">All products</Link>
-        {category && <><span>/</span><Link to={`/products?maincategory=${category._id}`} className="hover:text-wine">{category.name}</Link></>}
+        <Link to="/products" className="hover:text-wine touch:inline-flex touch:min-h-11 touch:min-w-11 touch:items-center">All products</Link>
+        {category && <><span className="self-center">/</span><Link to={`/products?maincategory=${category._id}`} className="hover:text-wine touch:inline-flex touch:min-h-11 touch:min-w-11 touch:items-center">{category.name}</Link></>}
       </nav>
 
       <div className="!mt-3 grid items-start gap-6 lg:grid-cols-2 lg:gap-10">
@@ -181,7 +181,7 @@ export default function ProductDetails() {
             </ul>
           )}
 
-          <div className="fixed inset-x-0 bottom-16 z-[190] flex gap-2 border-t border-ink/10 bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+          <div className="buy-bar fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[190] flex gap-2 border-t border-ink/10 bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
             <button type="button" onClick={addToCart} disabled={busy || !lines.length} className="btn-wine flex-[2] text-base disabled:opacity-50">
               <MdOutlineShoppingBag className="text-xl" />
               {lines.length ? `Add to cart · ${money(total)}` : "Sold out"}
@@ -192,7 +192,7 @@ export default function ProductDetails() {
           <ul className="card grid gap-3 p-4 text-sm sm:grid-cols-3">
             <li className="flex gap-2"><MdLocalShipping className="shrink-0 text-xl text-wine" /> Delivery ৳80 in Dhaka, ৳150 outside</li>
             <li className="flex gap-2"><MdPayments className="shrink-0 text-xl text-wine" /> Cash on delivery</li>
-            <li><a href="https://m.me/AllaboutcraftBD" target="_blank" rel="noreferrer" className="flex gap-2 hover:text-wine"><MdOutlineChat className="shrink-0 text-xl text-wine" /> Ask us on Messenger</a></li>
+            <li><a href="https://m.me/AllaboutcraftBD" target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-wine touch:min-h-11"><MdOutlineChat className="shrink-0 text-xl text-wine" /> Ask us on Messenger</a></li>
           </ul>
         </section>
       </div>

@@ -5,7 +5,8 @@ import { api as axios } from "../../../Hooks/useAxiosPublic";
 import JoditEditor from 'jodit-react';
 import { FaImage } from 'react-icons/fa';
 import useAxiosPublic from '../../../Hooks/useAxiosPublic';
-import Swal from 'sweetalert2';
+import toast from 'react-hot-toast';
+import { PageHead, Spinner } from '../../../Components/ui';
 import useCategories from '../../../Hooks/useCategories';
 import useMainCategories from '../../../Hooks/useMainCategories';
 import useSubCategories from '../../../Hooks/useSubCategories';
@@ -137,24 +138,12 @@ function ProductGroupEditForm({ groupData, navigate, axiosPublic }) {
                 }
             }
 
-            Swal.fire({
-                icon: 'success',
-                title: 'Success!',
-                text: 'Product group updated successfully',
-                timer: 1500,
-                showConfirmButton: false
-            });
+            toast.success('Product group updated successfully');
 
-            setTimeout(() => {
-                navigate('/dashboard/admin/allproducts');
-            }, 1500);
+            navigate('/dashboard/admin/allproducts');
         } catch (error) {
             console.error('Error updating product group:', error);
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: error.response?.data?.message || 'Failed to update product group'
-            });
+            toast.error(error.response?.data?.message || 'Failed to update product group');
         } finally {
             setLoading(false);
         }
@@ -162,10 +151,7 @@ function ProductGroupEditForm({ groupData, navigate, axiosPublic }) {
 
     return (
         <div className="max-w-6xl mx-auto">
-            <div className="bg-white p-6 rounded-lg shadow-md mb-6">
-                <h2 className="text-2xl font-bold mb-2">Edit Product Group</h2>
-                <p className="text-gray-600">Update product group information and manage variants</p>
-            </div>
+            <PageHead title="Edit product group" sub="Update the shared information and manage its variants." />
 
             <ProductGroupStep1Combined
                 sharedInfo={sharedInfo}
@@ -264,11 +250,7 @@ export default function UpdateProduct() {
                 }
             } catch (error) {
                 console.error('Failed to fetch product:', error);
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'Failed to load product data'
-                });
+                toast.error('Failed to load product data');
             } finally {
                 setFetchLoading(false);
             }
@@ -332,11 +314,7 @@ export default function UpdateProduct() {
             const allImages = [...existingImages, ...uploadedNewImages];
 
             if (allImages.length === 0) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'No Images',
-                    text: 'Please add at least one image'
-                });
+                toast.error('Please add at least one image');
                 setLoading(false);
                 return;
             }
@@ -359,45 +337,20 @@ export default function UpdateProduct() {
             const response = await axiosPublic.patch(`/updateProduct/${productId}`, updatedProduct);
 
             if (response?.data?.modifiedCount > 0) {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'success',
-                    title: 'Product Updated Successfully! 😊',
-                    showConfirmButton: false,
-                    timer: 1500
-                });
-                setTimeout(() => {
-                    navigate('/dashboard/admin/allproducts');
-                }, 1500);
+                toast.success('Product Updated Successfully!');
+                navigate('/dashboard/admin/allproducts');
             } else {
-                Swal.fire({
-                    icon: 'info',
-                    title: 'No Changes',
-                    text: 'No changes were made to the product'
-                });
+                toast('No changes were made to the product');
             }
         } catch (error) {
             console.error('Error updating product:', error);
-            Swal.fire({
-                icon: 'error',
-                title: 'Update Failed',
-                text: error.response?.data?.message || 'An error occurred while updating the product'
-            });
+            toast.error(error.response?.data?.message || 'An error occurred while updating the product');
         } finally {
             setLoading(false);
         }
     };
 
-    if (fetchLoading) {
-        return (
-            <div className="py-5 flex items-center justify-center min-h-screen">
-                <div className="text-center">
-                    <div className="w-16 h-16 border-4 border-wine border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading product data...</p>
-                </div>
-            </div>
-        );
-    }
+    if (fetchLoading) return <Spinner />;
 
     return (
         <div className="py-5">
@@ -414,22 +367,22 @@ export default function UpdateProduct() {
                 />
             ) : (
                 /* Standalone Product Edit Form */
-                <form onSubmit={handleSubmit} className="space-y-6 bg-white p-6 rounded-lg shadow-md max-w-5xl mx-auto">
+                <form onSubmit={handleSubmit} className="card mx-auto max-w-5xl space-y-6 p-4 md:p-6">
                     <div>
                         <h3 className="text-2xl font-bold mb-4">Update Product</h3>
-                        <p className="text-gray-600 mb-6">
+                        <p className="text-ink/60 mb-6">
                             Update product information. For products with variants, edit them individually.
                         </p>
                     </div>
 
                     {/* Product Name */}
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Product Name <span className="text-red-500">*</span>
+                        <label className="label">
+                            Product Name <span className="text-red-600">*</span>
                         </label>
                         <input
                             type="text"
-                            className="p-2 rounded bg-gray-200 w-full"
+                            className="field"
                             value={formData.name}
                             onChange={(e) => handleChange('name', e.target.value)}
                             required
@@ -440,11 +393,11 @@ export default function UpdateProduct() {
                     {/* Categories */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <div>
-                            <label className="text-lg font-medium block mb-2">
-                                Main Category <span className="text-red-500">*</span>
+                            <label className="label">
+                                Main Category <span className="text-red-600">*</span>
                             </label>
                             <select
-                                className="p-2 rounded bg-gray-200 w-full"
+                                className="field"
                                 value={formData.mainCategory}
                                 onChange={(e) => {
                                     handleChange('mainCategory', e.target.value);
@@ -463,11 +416,11 @@ export default function UpdateProduct() {
                         </div>
 
                         <div>
-                            <label className="text-lg font-medium block mb-2">
-                                Category <span className="text-red-500">*</span>
+                            <label className="label">
+                                Category <span className="text-red-600">*</span>
                             </label>
                             <select
-                                className="p-2 rounded bg-gray-200 w-full"
+                                className="field"
                                 value={formData.category}
                                 onChange={(e) => {
                                     handleChange('category', e.target.value);
@@ -486,11 +439,11 @@ export default function UpdateProduct() {
                         </div>
 
                         <div>
-                            <label className="text-lg font-medium block mb-2">
-                                Sub Category <span className="text-gray-500">(Optional)</span>
+                            <label className="label">
+                                Sub Category <span className="text-ink/60">(Optional)</span>
                             </label>
                             <select
-                                className="p-2 rounded bg-gray-200 w-full"
+                                className="field"
                                 value={formData.subCategory}
                                 onChange={(e) => handleChange('subCategory', e.target.value)}
                                 disabled={!formData.category}
@@ -508,12 +461,13 @@ export default function UpdateProduct() {
                     {/* Pricing */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
-                            <label className="text-lg font-medium block mb-2">
-                                Price (৳) <span className="text-red-500">*</span>
+                            <label className="label">
+                                Price (৳) <span className="text-red-600">*</span>
                             </label>
                             <input
                                 type="number"
-                                className="p-2 rounded bg-gray-200 w-full"
+                                inputMode="numeric"
+                                className="field"
                                 value={formData.price}
                                 onChange={(e) => handleChange('price', e.target.value)}
                                 required
@@ -522,12 +476,13 @@ export default function UpdateProduct() {
                         </div>
 
                         <div>
-                            <label className="text-lg font-medium block mb-2">
-                                Cost (৳) <span className="text-red-500">*</span>
+                            <label className="label">
+                                Cost (৳) <span className="text-red-600">*</span>
                             </label>
                             <input
                                 type="number"
-                                className="p-2 rounded bg-gray-200 w-full"
+                                inputMode="numeric"
+                                className="field"
                                 value={formData.cost}
                                 onChange={(e) => handleChange('cost', e.target.value)}
                                 required
@@ -536,12 +491,13 @@ export default function UpdateProduct() {
                         </div>
 
                         <div>
-                            <label className="text-lg font-medium block mb-2">
-                                Quantity <span className="text-red-500">*</span>
+                            <label className="label">
+                                Quantity <span className="text-red-600">*</span>
                             </label>
                             <input
                                 type="number"
-                                className="p-2 rounded bg-gray-200 w-full"
+                                inputMode="numeric"
+                                className="field"
                                 value={formData.quantity}
                                 onChange={(e) => handleChange('quantity', e.target.value)}
                                 required
@@ -550,12 +506,13 @@ export default function UpdateProduct() {
                         </div>
 
                         <div>
-                            <label className="text-lg font-medium block mb-2">
+                            <label className="label">
                                 Discount (%)
                             </label>
                             <input
                                 type="number"
-                                className="p-2 rounded bg-gray-200 w-full"
+                                inputMode="decimal"
+                                className="field"
                                 value={formData.discount}
                                 onChange={(e) => handleChange('discount', e.target.value)}
                                 min="0"
@@ -566,9 +523,9 @@ export default function UpdateProduct() {
 
                     {/* Profit Margin Display */}
                     {formData.price > 0 && formData.cost > 0 && (
-                        <div className="p-2 bg-green-50 border border-green-200 rounded">
-                            <p className="text-sm text-green-700">
-                                💰 Profit Margin: <strong>{((formData.price - formData.cost) / formData.price * 100).toFixed(1)}%</strong> (৳{formData.price - formData.cost} per unit)
+                        <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-xl">
+                            <p className="text-sm text-emerald-700">
+                                Profit Margin: <strong>{((formData.price - formData.cost) / formData.price * 100).toFixed(1)}%</strong> (৳{formData.price - formData.cost} per unit)
                             </p>
                         </div>
                     )}
@@ -576,7 +533,7 @@ export default function UpdateProduct() {
                     {/* Existing Images */}
                     {existingImages.length > 0 && (
                         <div>
-                            <label className="text-lg font-medium block mb-2">
+                            <label className="label">
                                 Current Images ({existingImages.length})
                             </label>
                             <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
@@ -585,12 +542,13 @@ export default function UpdateProduct() {
                                         <img
                                             src={image}
                                             alt={`Existing ${idx + 1}`}
-                                            className="w-full h-20 object-cover rounded border border-gray-300"
+                                            className="w-full h-20 object-cover rounded-xl border border-ink/15"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => handleRemoveExistingImage(idx)}
-                                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                                            className="photo-x"
+                                            aria-label="Remove image"
                                         >
                                             ×
                                         </button>
@@ -602,7 +560,7 @@ export default function UpdateProduct() {
 
                     {/* New Images */}
                     <div>
-                        <label className="text-lg font-medium block mb-2">
+                        <label className="label">
                             Add New Images
                         </label>
 
@@ -613,12 +571,13 @@ export default function UpdateProduct() {
                                         <img
                                             src={preview}
                                             alt={`New ${idx + 1}`}
-                                            className="w-full h-20 object-cover rounded border border-gray-300"
+                                            className="w-full h-20 object-cover rounded-xl border border-ink/15"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => handleRemoveNewImage(idx)}
-                                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                                            className="photo-x"
+                                            aria-label="Remove image"
                                         >
                                             ×
                                         </button>
@@ -628,31 +587,31 @@ export default function UpdateProduct() {
                         )}
 
                         {/* Upload Button with Dashed Border */}
-                        <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-wine hover:bg-wine-tint transition">
-                            <FaImage className="text-gray-500" />
-                            <span className="text-sm text-gray-600">
+                        <label className="drop">
+                            <FaImage className="text-ink/60" />
+                            <span className="text-sm text-ink/60">
                                 {imagePreviews.length > 0 ? 'Add More Images' : 'Upload Images'}
                             </span>
                             <input
                                 type="file"
-                                className="hidden"
+                                className="sr-only"
                                 accept="image/*"
                                 multiple
                                 onChange={handleNewImageChange}
                             />
                         </label>
-                        <p className="text-sm text-gray-500 mt-1">
+                        <p className="text-sm text-ink/60 mt-1">
                             Upload additional images or replace existing ones.
                         </p>
                     </div>
 
                     {/* Description */}
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Description <span className="text-red-500">*</span>
+                        <label className="label">
+                            Description <span className="text-red-600">*</span>
                         </label>
                         <textarea
-                            className="p-2 rounded bg-gray-200 w-full"
+                            className="field py-2"
                             rows={4}
                             value={formData.description}
                             onChange={(e) => handleChange('description', e.target.value)}
@@ -663,8 +622,8 @@ export default function UpdateProduct() {
 
                     {/* Details */}
                     <div>
-                        <label className="text-lg font-medium block mb-2">
-                            Detailed Information <span className="text-gray-500">(Optional)</span>
+                        <label className="label">
+                            Detailed Information <span className="text-ink/60">(Optional)</span>
                         </label>
                         <JoditEditor
                             value={formData.details}
@@ -675,23 +634,22 @@ export default function UpdateProduct() {
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex justify-between pt-4 border-t">
+                    <div className="flex flex-wrap justify-between gap-2 border-t border-ink/10 pt-4">
                         <button
                             type="button"
                             onClick={() => navigate('/dashboard/admin/allproducts')}
-                            className="px-6 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition"
+                            className="btn-line"
                             disabled={loading}
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            className="px-6 py-2 bg-wine text-white rounded hover:bg-wine transition flex items-center gap-2"
+                            className="btn-wine"
                             disabled={loading}
                         >
                             {loading ? (
                                 <>
-                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                     Updating...
                                 </>
                             ) : (

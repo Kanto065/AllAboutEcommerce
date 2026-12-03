@@ -28,7 +28,7 @@ export default function ForgotPass() {
         <button className="btn-wine w-full disabled:opacity-50" disabled={busy}>{busy ? "Sending..." : "Send reset link"}</button>
         {message && <p role="alert" className={`text-center font-medium ${message.ok ? "text-emerald-700" : "text-red-600"}`}>{message.text}</p>}
       </form>
-      <p className="text-center"><Link to="/login" className="font-semibold text-wine underline">Back to sign in</Link></p>
+      <p className="text-center"><Link to="/login" className="font-semibold text-wine underline touch:inline-flex touch:min-h-11 touch:min-w-11 touch:items-center">Back to sign in</Link></p>
     </AuthCard>
   );
 }

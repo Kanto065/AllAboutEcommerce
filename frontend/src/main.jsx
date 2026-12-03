@@ -30,7 +30,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <AuthProvider>
           <div className='bg-white'>
             <RouterProvider router={router} />
-            <Toaster position="top-center" containerStyle={{ top: 80, zIndex: 400 }} />
+            <Toaster position="top-center" containerStyle={{ top: "calc(80px + env(safe-area-inset-top))", zIndex: 400 }} />
           </div>
         </AuthProvider>
       </HelmetProvider>

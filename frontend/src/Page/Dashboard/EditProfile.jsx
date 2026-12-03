@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
-import Swal from "sweetalert2";
+import toast from "react-hot-toast";
 import { PageHead } from "../../Components/ui";
 import { api as axios } from "../../Hooks/useAxiosPublic";
 
@@ -66,24 +66,15 @@ const EditProfile = () => {
             const response = await axiosPublic.patch(`/users/${databaseUser?._id}`, updatedUser);
 
             if (response?.data?.modifiedCount > 0) {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Profile Updated Successfully',
-                });
+                toast.success('Profile Updated Successfully');
                 refetch();
                 navigate('/dashboard');
             } else {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Failed to update profile',
-                });
+                toast.error('Failed to update profile');
             }
         } catch (error) {
             console.error('Error updating profile:', error);
-            Swal.fire({
-                icon: 'error',
-                title: 'Failed to update profile',
-            });
+            toast.error('Failed to update profile');
         } finally {
             setLoader(false);
         }

@@ -1,199 +1,90 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Helmet } from "react-helmet-async";
+import toast from "react-hot-toast";
 import useBanners from "../../../Hooks/useAllBanners";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
-import Swal from "sweetalert2";
-import { api as axios } from "../../../Hooks/useAxiosPublic";
+import { ask } from "../../../Components/Dialog";
+import { failed } from "../../../Components/notify";
+import { PageHead } from "../../../Components/ui";
 import Offers from "./Offers";
 
 export default function Banners() {
   const axiosPublic = useAxiosPublic();
   const [banners, refetch] = useBanners();
   const [add, setAdd] = useState(null);
-  const [edit, setEdit] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const input = useRef(null);
 
   const uploadImage = async (file) => {
     const formData = new FormData();
     formData.append("file", file);
+    const response = await axiosPublic.post("/upload", formData, { headers: { "Content-Type": "multipart/form-data" } });
+    return response.data.url;
+  };
 
+  const run = async (request, done) => {
+    setBusy(true);
     try {
-      const response = await axios.post(
-        "/upload",
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
-      return response.data.url; // Adjust according to your server response
-    } catch (error) {
-      throw new Error("File upload failed");
+      if (await request()) {
+        toast.success(done);
+        refetch();
+      }
+    } catch (err) {
+      failed(err);
+    } finally {
+      setBusy(false);
     }
   };
 
-  // Handle adding a banner
-  const handleBanner = () => {
-    if (!add) {
-      Swal.fire({
-        title: "Error!",
-        text: "Please select a file before uploading.",
-        icon: "error",
-      });
-      return;
-    }
-
-    Swal.fire({
-      title: "Are you sure?",
-      text: `You want to add a new banner!`,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#7d2249",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes!",
-    }).then(async (result) => {
-      const uploadImg = await uploadImage(add);
-      if (result.isConfirmed) {
-        axiosPublic
-          .post(`/banners`, {
-            image: uploadImg,
-          })
-          .then((res) => {
-            if (res.data?.insertedId) {
-              Swal.fire({
-                title: "Added Successfully!",
-                icon: "success",
-              });
-              refetch();
-              setAdd(null); // Clear input after successful addition
-            }
-          });
-      }
-    });
+  const handleBanner = async () => {
+    if (!add) return toast.error("Please select a file before uploading.");
+    if (!(await ask({ title: "Add this banner?", text: add.name, ok: "Add banner" }))) return;
+    run(async () => {
+      const res = await axiosPublic.post(`/banners`, { image: await uploadImage(add) });
+      if (!res.data?.insertedId) return false;
+      setAdd(null);
+      input.current.value = "";
+      return true;
+    }, "Banner added");
   };
 
-  // Handle deleting a banner
-  const handleDelete = (id) => {
-    Swal.fire({
-      title: "Are you sure?",
-      text: "You won't be able to revert this!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#7d2249",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-    }).then((result) => {
-      if (result.isConfirmed) {
-        axiosPublic.delete(`/banners/${id}`).then((res) => {
-          if (res.data?.deletedCount) {
-            Swal.fire({
-              title: "Deleted!",
-              text: "Your banner has been deleted.",
-              icon: "success",
-            });
-            refetch();
-          }
-        });
-      }
-    });
+  const handleDelete = async (id) => {
+    if (!(await ask({ title: "Delete this banner?", text: "This cannot be undone.", ok: "Delete banner", danger: true }))) return;
+    run(async () => (await axiosPublic.delete(`/banners/${id}`)).data?.deletedCount, "Banner deleted");
   };
 
-  // Handle updating a banner
-  const handleUpdate = (id) => {
-    Swal.fire({
-      title: "Are you sure?",
-      text: "You want to update this banner?",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#7d2249",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, update it!",
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        const uploadImg = await uploadImage(edit);
-        axiosPublic
-          .patch(`/banners/${id}`, {
-            image: uploadImg,
-          })
-          .then((res) => {
-            if (res.data?.modifiedCount > 0) {
-              Swal.fire({
-                title: "Updated Successfully!",
-                icon: "success",
-              });
-              refetch();
-              setEdit(null);
-            }
-          });
-      }
-    });
+  const handleUpdate = async (id, target) => {
+    const file = target.files[0];
+    target.value = ""; // so the same file can be picked again
+    if (!file || !(await ask({ title: "Replace this banner?", text: file.name, ok: "Replace" }))) return;
+    run(async () => (await axiosPublic.patch(`/banners/${id}`, { image: await uploadImage(file) })).data?.modifiedCount > 0, "Banner updated");
   };
 
   return (
-    <div className="px-2">
-       <Offers />
-      <div>
-        <h1 className="text-3xl font-semibold text-center mb-5">
-          All Banners
-        </h1>
-        <div className="my-3 lg:flex space-y-2 lg:space-y-0 lg:space-x-2 items-center">
-          <input
-            type="file"
-            name="banner"
-            id="banner"
-            className="lg:w-1/2 border p-1 rounded"
-            onChange={(e) => setAdd(e.target.files[0])}
-          />
-          <button
-            onClick={handleBanner}
-            className="px-5 py-2 bg-wine text-white rounded-lg hover:bg-wine transition"
-          >
-            Add New
-          </button>
-        </div>
-
-        <div>
-          {banners?.map((banner) => (
-            <div key={banner?._id} className="relative my-5">
-              <img
-                className="w-full max-h-[60vh] h-full"
-                src={banner?.image}
-                alt="banner"
-              />
-
-              {/* Absolute positioned Delete and Update buttons */}
-              <div className="absolute top-2 right-2 space-x-2">
-                <button
-                  onClick={() => handleDelete(banner?._id)}
-                  className="px-3 py-1 bg-red-500 text-white rounded-lg hover:bg-red-600 transition"
-                >
-                  Delete
-                </button>
-                <input
-                  type="file"
-                  className="hidden"
-                  id={`edit-${banner?._id}`}
-                  onChange={(e) => setEdit(e.target.files[0])}
-                />
-                {edit ? (
-                  <button
-                    onClick={() => handleUpdate(banner?._id)}
-                    className="px-3 py-1 bg-wine text-white rounded-lg hover:bg-wine transition"
-                  >
-                    Confirm Update
-                  </button>
-                ) : (
-                  <label
-                    htmlFor={`edit-${banner?._id}`}
-                    className="px-3 py-1 bg-wine text-white rounded-lg hover:bg-wine transition cursor-pointer"
-                  >
-                    Update
-                  </label>
-                )}
-              </div>
+    <div className="space-y-5">
+      <Helmet><title>All About Craft BD | Banners</title></Helmet>
+      <PageHead title="Banners & notice" />
+      <Offers />
+      <section className="card space-y-3 p-4 md:p-5">
+        <label className="block"><span className="label">New banner</span>
+          <input ref={input} type="file" accept="image/*" className="field py-2 text-sm" onChange={(e) => setAdd(e.target.files[0])} />
+        </label>
+        <button type="button" onClick={handleBanner} className="btn-wine" disabled={busy}>{busy ? "Please wait..." : "Add banner"}</button>
+      </section>
+      <ul className="space-y-4">
+        {banners?.map((banner) => (
+          <li key={banner?._id} className="card overflow-hidden">
+            <img className="aspect-[1.86/1] w-full bg-mist object-contain md:aspect-[2.3/1]" src={banner?.image} alt="Banner" />
+            <div className="flex flex-wrap justify-end gap-2 p-3">
+              <button type="button" onClick={() => handleDelete(banner?._id)} className="btn-line text-red-600" disabled={busy}>Delete</button>
+              <label className={`btn-wine relative cursor-pointer focus-within:ring-2 focus-within:ring-resin focus-within:ring-offset-2 ${busy ? "pointer-events-none opacity-50" : ""}`}>
+                Replace image
+                <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => handleUpdate(banner?._id, e.target)} />
+              </label>
             </div>
-          ))}
-        </div>
-      </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

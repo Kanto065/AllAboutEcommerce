@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import ProductGroupStep1Combined from '../../../Components/Admin/ProductGroupStep1Combined';
 import ProductGroupStep3 from '../../../Components/Admin/ProductGroupStep3';
+import { ask } from '../../../Components/Dialog';
 
 export default function AddProductGroup({ setAdd, setReload }) {
     const [currentStep, setCurrentStep] = useState(1);
@@ -47,8 +48,8 @@ export default function AddProductGroup({ setAdd, setReload }) {
         }
     };
 
-    const handleCancel = () => {
-        if (window.confirm('Are you sure you want to cancel? All unsaved changes will be lost.')) {
+    const handleCancel = async () => {
+        if (await ask({ title: 'Discard this product?', text: 'All unsaved changes will be lost.', ok: 'Discard', cancel: 'Keep editing', danger: true })) {
             setAdd(false);
         }
     };
@@ -61,8 +62,8 @@ export default function AddProductGroup({ setAdd, setReload }) {
 
             {/* Header */}
             <div className="text-center mb-8">
-                <h2 className="text-4xl font-bold mb-3">Create Product Group</h2>
-                <p className="text-gray-600">Add products with multiple variants</p>
+                <h2 className="section-title">Create Product Group</h2>
+                <p className="text-ink/60">Add products with multiple variants</p>
             </div>
 
             {/* Progress Indicator */}
@@ -73,7 +74,7 @@ export default function AddProductGroup({ setAdd, setReload }) {
                         <div
                             className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep >= 1
                                 ? 'bg-wine text-white'
-                                : 'bg-gray-300 text-gray-600'
+                                : 'bg-ink/10 text-ink/60'
                                 }`}
                         >
                             1
@@ -83,7 +84,7 @@ export default function AddProductGroup({ setAdd, setReload }) {
 
                     {/* Line */}
                     <div
-                        className={`flex-1 h-1 ${currentStep >= 2 ? 'bg-wine' : 'bg-gray-300'
+                        className={`flex-1 h-1 ${currentStep >= 2 ? 'bg-wine' : 'bg-ink/10'
                             }`}
                     ></div>
 
@@ -92,7 +93,7 @@ export default function AddProductGroup({ setAdd, setReload }) {
                         <div
                             className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep >= 2
                                 ? 'bg-wine text-white'
-                                : 'bg-gray-300 text-gray-600'
+                                : 'bg-ink/10 text-ink/60'
                                 }`}
                         >
                             2

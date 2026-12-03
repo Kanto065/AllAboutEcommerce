@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
-import Swal from "sweetalert2";
 import toast from "react-hot-toast";
 import { IoSearch } from "react-icons/io5";
 import { MdListAlt } from "react-icons/md";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
 import OrderCard from "../../../Components/OrderCard";
 import { failed } from "../../../Components/notify";
+import { ask } from "../../../Components/Dialog";
 import { Chip, Empty, PageHead, STATUS_LABEL } from "../../../Components/ui";
 
 const NEXT = { pending: ["confirmed", "Confirm order"], confirmed: ["on the way", "Send out"], "on the way": ["delivered", "Mark delivered"] };
@@ -37,8 +37,7 @@ export default function OrderList({ title, orders, refetch, statuses }) {
   };
 
   const remove = async (o) => {
-    const { isConfirmed } = await Swal.fire({ title: `Delete order #${o.orderId}?`, text: "The items go back into stock. This cannot be undone.", icon: "warning", showCancelButton: true, confirmButtonText: "Delete order", confirmButtonColor: "#dc2626" });
-    if (isConfirmed) run(o._id, () => axiosPublic.delete(`/deleteorder/${o._id}`), "Order deleted");
+    if (await ask({ title: `Delete order #${o.orderId}?`, text: "The items go back into stock. This cannot be undone.", ok: "Delete order", danger: true })) run(o._id, () => axiosPublic.delete(`/deleteorder/${o._id}`), "Order deleted");
   };
 
   return (

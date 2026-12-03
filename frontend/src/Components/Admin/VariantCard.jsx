@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { IoMdClose } from 'react-icons/io';
 import { FaImage, FaTrash } from 'react-icons/fa';
 import ProductSearchDropdown from './ProductSearchDropdown';
+import { ask } from '../Dialog';
 
 export default function VariantCard({ variant, index, isMain, mainCategory, category, excludeProductIds = [], onChange, onRemove, canRemove }) {
     const [imagePreviewsLocal, setImagePreviewsLocal] = useState([]);
@@ -11,7 +11,6 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
     };
 
     const handleImageChange = (e) => {
-        console.log('Image change triggered, files:', e.target.files);
         const files = Array.from(e.target.files);
 
         // Create preview URLs
@@ -22,11 +21,9 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
         const currentImages = variant.imageFiles || [];
         const updatedFiles = [...currentImages, ...files];
         onChange(index, { ...variant, imageFiles: updatedFiles });
-        console.log('Updated variant with new images, total files:', updatedFiles.length);
     };
 
     const handleRemoveNewImage = (imageIndex) => {
-        console.log('Removing new image at index:', imageIndex);
         const currentFiles = variant.imageFiles || [];
         const newFiles = currentFiles.filter((_, i) => i !== imageIndex);
 
@@ -34,15 +31,12 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
         setImagePreviewsLocal(newPreviews);
 
         onChange(index, { ...variant, imageFiles: newFiles });
-        console.log('Updated imageFiles:', newFiles);
     };
 
     const handleRemoveExistingImage = (imageIndex) => {
-        console.log('Removing existing image at index:', imageIndex, 'Current images:', variant.existingImages);
         const currentImages = variant.existingImages || [];
         const newImages = currentImages.filter((_, i) => i !== imageIndex);
         onChange(index, { ...variant, existingImages: newImages });
-        console.log('Updated existingImages:', newImages);
     };
 
     const handleAttributeChange = (key, value) => {
@@ -50,10 +44,10 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
         onChange(index, { ...variant, variantAttributes: newAttributes });
     };
 
-    const handleAddAttribute = () => {
-        const key = prompt('Enter attribute name (e.g., "color", "size"):');
-        if (key && key.trim()) {
-            handleAttributeChange(key.trim(), '');
+    const handleAddAttribute = async () => {
+        const key = await ask({ title: 'Add attribute', input: 'Attribute name, e.g. color or size', ok: 'Add' });
+        if (key) {
+            handleAttributeChange(key, '');
         }
     };
 
@@ -71,7 +65,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
 
 
     return (
-        <div className="bg-white p-6 rounded-lg shadow-md border-2 border-gray-200">
+        <div className="card p-4 md:p-6">
             {/* Header */}
             <div className="flex justify-between items-center mb-4">
                 <h4 className="text-xl font-bold flex items-center gap-2">
@@ -81,10 +75,10 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
 
             {/* Variant Source Toggle - Only show if categories are provided */}
             {mainCategory && category && (
-                <div className="mb-4 p-3 bg-gray-50 rounded border border-gray-200">
-                    <label className="text-sm font-medium block mb-2">Variant Source:</label>
-                    <div className="flex gap-4">
-                        <label className="flex items-center cursor-pointer">
+                <div className="mb-4 p-3 bg-mist rounded-xl border border-ink/10">
+                    <label className="label">Variant Source:</label>
+                    <div className="flex flex-wrap gap-x-4">
+                        <label className="flex min-h-11 cursor-pointer items-center">
                             <input
                                 type="radio"
                                 name={`variant-source-${index}`}
@@ -106,7 +100,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                             />
                             <span className="text-sm">Create New Variant</span>
                         </label>
-                        <label className="flex items-center cursor-pointer">
+                        <label className="flex min-h-11 cursor-pointer items-center">
                             <input
                                 type="radio"
                                 name={`variant-source-${index}`}
@@ -148,29 +142,30 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
 
             {/* Product Name */}
             <div className="mb-4">
-                <label className="text-sm font-medium block mb-1">
-                    Product Name <span className="text-red-500">*</span>
+                <label className="label">
+                    Product Name <span className="text-red-600">*</span>
                 </label>
                 <input
                     type="text"
-                    className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
+                    className="field"
                     value={variant.name}
                     onChange={(e) => handleFieldChange('name', e.target.value)}
                     required
                     placeholder="e.g., Alcohol Ink - Blue"
                 />
-                <p className="text-xs text-gray-500 mt-1">Enter the full product name including variant details</p>
+                <p className="text-xs text-ink/60 mt-1">Enter the full product name including variant details</p>
             </div>
 
             {/* Pricing Section */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
                 <div>
-                    <label className="text-sm font-medium block mb-1">
-                        Price (৳) <span className="text-red-500">*</span>
+                    <label className="label">
+                        Price (৳) <span className="text-red-600">*</span>
                     </label>
                     <input
                         type="number"
-                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
+                        inputMode="numeric"
+                        className="field"
                         value={variant.price}
                         onChange={(e) => handleFieldChange('price', e.target.value)}
                         required
@@ -180,12 +175,13 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                 </div>
 
                 <div>
-                    <label className="text-sm font-medium block mb-1">
-                        Cost (৳) <span className="text-red-500">*</span>
+                    <label className="label">
+                        Cost (৳) <span className="text-red-600">*</span>
                     </label>
                     <input
                         type="number"
-                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
+                        inputMode="numeric"
+                        className="field"
                         value={variant.cost}
                         onChange={(e) => handleFieldChange('cost', e.target.value)}
                         required
@@ -195,12 +191,13 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                 </div>
 
                 <div>
-                    <label className="text-sm font-medium block mb-1">
-                        Quantity <span className="text-red-500">*</span>
+                    <label className="label">
+                        Quantity <span className="text-red-600">*</span>
                     </label>
                     <input
                         type="number"
-                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
+                        inputMode="numeric"
+                        className="field"
                         value={variant.quantity}
                         onChange={(e) => handleFieldChange('quantity', e.target.value)}
                         required
@@ -210,12 +207,13 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                 </div>
 
                 <div>
-                    <label className="text-sm font-medium block mb-1">
+                    <label className="label">
                         Discount (%)
                     </label>
                     <input
                         type="number"
-                        className="p-2 rounded bg-gray-100 w-full border border-gray-300 focus:border-wine focus:outline-none"
+                        inputMode="decimal"
+                        className="field"
                         value={variant.discount}
                         onChange={(e) => handleFieldChange('discount', e.target.value)}
                         min="0"
@@ -227,24 +225,24 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
 
             {/* Profit Margin Display */}
             {variant.price > 0 && variant.cost > 0 && (
-                <div className="mb-4 p-2 bg-green-50 border border-green-200 rounded">
-                    <p className="text-sm text-green-700">
-                        💰 Profit Margin: <strong>{profitMargin}%</strong> (৳{variant.price - variant.cost} per unit)
+                <div className="mb-4 p-2 bg-emerald-50 border border-emerald-200 rounded-xl">
+                    <p className="text-sm text-emerald-700">
+                        Profit Margin: <strong>{profitMargin}%</strong> (৳{variant.price - variant.cost} per unit)
                     </p>
                 </div>
             )}
 
             {/* Images Section */}
             <div className="mb-4">
-                <label className="text-sm font-medium block mb-2">
-                    Product Images <span className="text-red-500">*</span>
+                <label className="label">
+                    Product Images <span className="text-red-600">*</span>
                 </label>
 
                 {/* Existing Images (for selected existing products) */}
                 {variant.existingImages && variant.existingImages.length > 0 && (
                     <div className="mb-3">
-                        <p className="text-xs text-gray-600 mb-2 bg-wine-tint p-2 rounded border border-wine-tint">
-                            📸 Existing Product Images
+                        <p className="text-xs text-ink/60 mb-2 bg-wine-tint p-2 rounded-xl border border-wine-tint">
+                            Existing Product Images
                         </p>
                         <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
                             {variant.existingImages.map((img, idx) => (
@@ -252,13 +250,13 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                                     <img
                                         src={img}
                                         alt={`Existing ${idx + 1}`}
-                                        className="w-full h-20 object-cover rounded border-2 border-blue-300"
+                                        className="w-full h-20 object-cover rounded-xl border-2 border-resin/40"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => handleRemoveExistingImage(idx)}
-                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition"
-                                        title="Remove image"
+                                        className="photo-x"
+                                        aria-label="Remove image"
                                     >
                                         <FaTrash className="text-xs" />
                                     </button>
@@ -276,12 +274,13 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                                 <img
                                     src={preview}
                                     alt={`Preview ${idx + 1}`}
-                                    className="w-full h-20 object-cover rounded border border-gray-300"
+                                    className="w-full h-20 object-cover rounded-xl border border-ink/15"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => handleRemoveNewImage(idx)}
-                                    className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition"
+                                    className="photo-x"
+                                    aria-label="Remove image"
                                 >
                                     <FaTrash className="text-xs" />
                                 </button>
@@ -291,20 +290,20 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                 )}
 
                 {/* Upload Button */}
-                <label className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-wine hover:bg-wine-tint transition">
-                    <FaImage className="text-gray-500" />
-                    <span className="text-sm text-gray-600">
+                <label className="drop">
+                    <FaImage className="text-ink/60" />
+                    <span className="text-sm text-ink/60">
                         {imagePreviewsLocal.length > 0 ? 'Add More Images' : 'Upload Images'}
                     </span>
                     <input
                         type="file"
-                        className="hidden"
+                        className="sr-only"
                         accept="image/*"
                         multiple
                         onChange={handleImageChange}
                     />
                 </label>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-ink/60 mt-1">
                     Upload multiple images for this variant.
                 </p>
             </div>
@@ -316,7 +315,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                     <button
                         type="button"
                         onClick={handleAddAttribute}
-                        className="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition"
+                        className="btn-line text-sm"
                     >
                         + Add Attribute
                     </button>
@@ -328,14 +327,14 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                             <div key={key} className="flex gap-2">
                                 <input
                                     type="text"
-                                    className="p-2 rounded bg-gray-100 w-1/3 border border-gray-300"
+                                    className="field w-1/3 min-w-0 bg-mist"
                                     value={key}
                                     disabled
                                     placeholder="Attribute name"
                                 />
                                 <input
                                     type="text"
-                                    className="p-2 rounded bg-gray-100 flex-1 border border-gray-300 focus:border-wine focus:outline-none"
+                                    className="field min-w-0 flex-1"
                                     value={value}
                                     onChange={(e) => handleAttributeChange(key, e.target.value)}
                                     placeholder="Value"
@@ -343,7 +342,8 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                                 <button
                                     type="button"
                                     onClick={() => handleRemoveAttribute(key)}
-                                    className="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
+                                    className="icon-btn text-red-600 hover:bg-red-50 hover:text-red-600"
+                                    aria-label={`Remove ${key}`}
                                 >
                                     <FaTrash />
                                 </button>
@@ -351,7 +351,7 @@ export default function VariantCard({ variant, index, isMain, mainCategory, cate
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-gray-500 italic">
+                    <p className="text-sm text-ink/60 italic">
                         No attributes added. Click "Add Attribute" to add variant-specific attributes like color, size, etc.
                     </p>
                 )}

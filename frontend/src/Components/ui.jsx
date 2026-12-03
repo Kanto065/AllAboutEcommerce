@@ -29,7 +29,7 @@ export function Empty({ icon, title, text, to = "/products", action = "Browse pr
 }
 
 export const Spinner = () => (
-  <div className="grid min-h-[50vh] place-items-center" role="status" aria-label="Loading">
+  <div className="grid min-h-[50svh] place-items-center" role="status" aria-label="Loading">
     <BrandMark mode="loading" />
   </div>
 );

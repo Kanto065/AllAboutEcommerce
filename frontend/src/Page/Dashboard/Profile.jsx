@@ -26,7 +26,7 @@ export default function Profile() {
           {rows.map(([label, value]) => (
             <div key={label} className="grid gap-1 py-3 sm:grid-cols-[180px_1fr]">
               <dt className="text-ink/60">{label}</dt>
-              <dd className="break-words font-semibold">{value || <Link to="/dashboard/editprofile" className="text-wine underline">Add it</Link>}</dd>
+              <dd className="break-words font-semibold">{value || <Link to="/dashboard/editprofile" className="text-wine underline touch:inline-flex touch:min-h-11 touch:min-w-11 touch:items-center">Add it</Link>}</dd>
             </div>
           ))}
         </dl>

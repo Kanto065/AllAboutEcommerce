@@ -29,16 +29,13 @@ export default function ProductSearchDropdown({
                 ...(search && { search })
             });
 
-            console.log('Fetching products with params:', { mainCategory, category, search });
             const response = await axiosPublic.get(`/products/available-for-group?${params}`);
-            console.log('API Response:', response.data);
 
             if (response.data.success) {
                 // Filter out excluded IDs
                 const filtered = response.data.products.filter(
                     p => !excludeIds.includes(p._id)
                 );
-                console.log('Filtered products:', filtered);
                 setProducts(filtered);
             }
         } catch (error) {
@@ -57,38 +54,39 @@ export default function ProductSearchDropdown({
         <div className="space-y-3">
             {/* Search Input */}
             <div className="relative">
-                <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-ink/45" />
                 <input
-                    type="text"
+                    type="search"
+                    enterKeyHint="search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder={`Search products in ${mainCategory} > ${category}...`}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-wine"
+                    className="field !pl-10"
                 />
             </div>
 
             {/* Product List */}
-            <div className="max-h-64 overflow-y-auto border border-gray-300 rounded-lg">
+            <div className="max-h-64 overflow-y-auto border border-ink/15 rounded-xl">
                 {loading ? (
-                    <div className="p-4 text-center text-gray-500">
+                    <div className="p-4 text-center text-ink/60">
                         Loading products...
                     </div>
                 ) : products.length === 0 ? (
                     <div className="p-4 text-center">
-                        <p className="text-gray-500 mb-2">No products available in this category</p>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-ink/60 mb-2">No products available in this category</p>
+                        <p className="text-xs text-ink/45">
                             Category: {mainCategory} &gt; {category}
                         </p>
-                        <p className="text-xs text-gray-400 mt-1">
+                        <p className="text-xs text-ink/45 mt-1">
                             (Products already in groups are excluded)
                         </p>
                     </div>
                 ) : (
                     <>
-                        <div className="p-2 bg-gray-50 border-b border-gray-200 text-xs text-gray-600">
+                        <div className="p-2 bg-mist border-b border-ink/10 text-xs text-ink/60">
                             Found {products.length} product{products.length !== 1 ? 's' : ''}
                         </div>
-                        <div className="divide-y divide-gray-200">
+                        <div className="divide-y divide-ink/10">
                             {products.map((product) => (
                                 <button
                                     key={product._id}
@@ -102,18 +100,18 @@ export default function ProductSearchDropdown({
                                         <img
                                             src={product.images?.[0] || '/placeholder.png'}
                                             alt={product.name}
-                                            className="w-16 h-16 object-cover rounded"
+                                            className="h-14 w-14 shrink-0 object-cover rounded-xl"
                                         />
 
                                         {/* Product Info */}
-                                        <div className="flex-1">
-                                            <h4 className="font-medium text-gray-900 line-clamp-1">
+                                        <div className="min-w-0 flex-1">
+                                            <h4 className="font-medium text-ink line-clamp-1">
                                                 {product.name}
                                             </h4>
-                                            <div className="flex items-center gap-4 mt-1 text-sm text-gray-600">
+                                            <div className="flex flex-wrap items-center gap-x-3 mt-1 text-sm text-ink/60">
                                                 <span>Price: ৳{product.price}</span>
                                                 <span>Cost: ৳{product.cost}</span>
-                                                <span className={product.quantity < 10 ? 'text-orange-600' : ''}>
+                                                <span className={product.quantity < 10 ? 'text-amber-700' : ''}>
                                                     Stock: {product.quantity}
                                                 </span>
                                             </div>
@@ -122,7 +120,7 @@ export default function ProductSearchDropdown({
                                         {/* Select Indicator */}
                                         {selectedProduct?._id === product._id && (
                                             <div className="text-wine font-medium">
-                                                ✓ Selected
+                                                Selected
                                             </div>
                                         )}
                                     </div>
@@ -136,11 +134,11 @@ export default function ProductSearchDropdown({
             {/* Selected Product Summary */}
             {
                 selectedProduct && (
-                    <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                        <p className="text-sm font-medium text-green-800">
-                            ✓ Selected: {selectedProduct.name}
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <p className="text-sm font-medium text-emerald-800">
+                            Selected: {selectedProduct.name}
                         </p>
-                        <p className="text-xs text-green-700 mt-1">
+                        <p className="text-xs text-emerald-700 mt-1">
                             You can edit the fields below before adding to the group
                         </p>
                     </div>

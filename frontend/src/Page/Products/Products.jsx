@@ -58,11 +58,11 @@ export default function Products() {
   const title = sub?.name || cat?.name || main?.name || "All products";
 
   return (
-    <main className="wrap min-h-screen space-y-4 py-5">
+    <main className="wrap min-h-[100svh] space-y-4 py-5">
       <Helmet><title>{`All About Craft BD | ${title}`}</title></Helmet>
       <div className="relative">
         <IoSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-ink/45" />
-        <input type="search" value={q} onChange={(e) => set("q", e.target.value)} placeholder="Search resin, molds, flowers" aria-label="Search products" className="field h-14 rounded-full pl-12 shadow-card" />
+        <input type="search" value={q} onChange={(e) => set("q", e.target.value)} enterKeyHint="search" onKeyDown={(e) => e.key === "Enter" && e.target.blur()} placeholder="Search resin, molds, flowers" aria-label="Search products" className="field h-14 rounded-full pl-12 shadow-card" />
       </div>
       <Categories mainName={mainName} catName={catName} active={{ main, cat, sub }} />
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -5,173 +5,52 @@
 @tailwind utilities;
 
 @layer base {
-  body { @apply bg-mist font-sans text-ink antialiased; }
+  body { @apply bg-mist font-sans text-ink antialiased accent-wine; }
   h1, h2 { @apply font-display; }
+  html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  a, button, label, select { touch-action: manipulation; }
+  button, nav a, .btn-wine, .btn-line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* the tap flash is off, so show the press ourselves */
+  @media (hover: none) { a:active, button:active, label:active { opacity: .7; } }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-resin; }
 }
 
 @layer components {
-  .wrap { @apply mx-auto w-full max-w-[1280px] px-4 md:px-6; }
+  .wrap { @apply mx-auto w-full max-w-[1280px] px-[max(1rem,env(safe-area-inset-left))] md:px-[max(1.5rem,env(safe-area-inset-left))]; }
   .section-title { @apply font-display text-2xl font-bold md:text-4xl; }
   .card { @apply rounded-2xl bg-white shadow-card; }
   .label { @apply mb-1 block text-sm font-semibold; }
   .field { @apply min-h-11 w-full rounded-xl border border-ink/15 bg-white px-3 text-base outline-none transition focus:border-wine focus:ring-2 focus:ring-wine/20; }
-  .sheet-back { @apply fixed inset-0 z-[320] flex items-end justify-center bg-ink/50 md:items-center md:p-4; }
-  .sheet { @apply max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 md:rounded-3xl; }
+  /* dialogs (Components/Dialog.jsx): bottom sheet on phones, centred box on larger screens */
+  .sheet { @apply fixed mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-ink md:my-auto md:max-w-lg md:rounded-3xl; }
+  .sheet > .dialog-body { @apply p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]; }
+  .drawer { @apply fixed m-0 h-full max-h-full w-[85%] max-w-80 overflow-y-auto overscroll-contain bg-white text-ink; }
+  .drawer > .dialog-body { @apply pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]; }
+  .drawer[open] { animation: drawer-in .25s ease-out; }
+  .search-box { @apply fixed mx-auto mb-auto mt-[calc(1rem+env(safe-area-inset-top))] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-3xl bg-white text-ink md:mt-16; }
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition active:scale-95; }
   .btn-wine { @apply btn bg-wine text-white hover:bg-wine-dark; }
   .btn-line { @apply btn border border-ink/15 bg-white text-ink hover:border-wine hover:text-wine; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .btn:disabled, .btn-wine:disabled, .btn-line:disabled, .btn-danger:disabled { @apply cursor-not-allowed opacity-50; }
+  .icon-btn { @apply grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-wine-tint hover:text-wine; }
+  /* admin photo pickers */
+  .photo-x { @apply absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-white/95 text-xl text-red-600 shadow-card hover:bg-red-50; }
+  .drop { @apply relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink/15 p-4 text-center text-sm text-ink/60 hover:border-wine hover:bg-wine-tint focus-within:border-wine focus-within:ring-2 focus-within:ring-wine/20; }
 }
 
-.no-bar { scrollbar-width: none; }
+.no-bar { scrollbar-width: none; overscroll-behavior-x: contain; }
 .no-bar::-webkit-scrollbar { display: none; }
 .swiper-pagination-bullet-active { background: #7d2249 !important; }
-
-.dm-sans, .raleway, .playfair { font-family: "Anek Bangla", "Hind Siliguri", sans-serif; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 
-
-.slick-dots li.slick-active div {
-  background: black !important; /* Active dot color */
-}
-
-
-@keyframes upDown {
-  0% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(40px);
-  }
-
-  100% {
-    transform: translateY(0);
-  }
-}
-
-.animated-image {
-  animation: upDown 5s infinite;
-}
-
-.btn1, .btn2 {
-  position: relative; 
-  transition: left 1s ease, right 1s ease; /* Adjust the duration and timing function as needed */
-}
-
-.btn1 {
-  left: 50px;
-}
-
-.btn2 {
-  right: 50px;
-}
-
-.cont:hover .btn1 {
-  left: 0;
-}
-
-.cont:hover .btn2 {
-  right: 0;
-}
-
-/* --------- */
-
-.btn1 {
-  position: relative;
-  overflow: hidden;
-  transition: all 0.5s ease; /* Transition for all properties over 0.5 seconds */
-}
-
-.btn1 p {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  transition: all 0.5s ease; /* Transition for all properties over 0.5 seconds */
-}
-
-.btn1 .quick-view {
-  top: 0;
-}
-
-.btn1 .view-icon {
-  top: 48px; /* Adjust as needed */
-}
-
-/* Hover state styles */
-.btn1:hover .quick-view {
-  top: -100%; /* Moves it out of view */
-}
-
-.btn1:hover .view-icon {
-  top: 0; /* Moves it into view */
-}
-
-
-/* ------ */
-
-
-.btn2 {
-  position: relative;
-  overflow: hidden;
-  transition: all 0.5s ease; /* Transition for all properties over 0.5 seconds */
-}
-
-.btn2 p {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  transition: all 0.5s ease; /* Transition for all properties over 0.5 seconds */
-}
-
-.btn2 .quick {
-  top: 0;
-}
-
-.btn2 .view {
-  top: 48px; /* Adjust as needed */
-}
-
-/* Hover state styles */
-.btn2:hover .quick {
-  top: -100%; /* Moves it out of view */
-}
-
-.btn2:hover .view {
-  top: 0; /* Moves it into view */
-}
-
-
-.image-container {
-  position: relative;
-  width: fit-content;
-  margin: auto;
-}
-
-.magnifier {
-  position: absolute;
-  pointer-events: none;
-  border: 1px solid #ccc;
-  box-shadow: 0px 0px 5px rgba(0, 0, 0, 0.2);
-  border-radius: 20%;
-  background-repeat: no-repeat;
-}
-
-.detailsImg {
-  display: block;
-  max-width: 100%;
-}
-
+.sheet::backdrop, .drawer::backdrop, .search-box::backdrop { background: rgb(28 36 64 / .5); }
+html:has(dialog[open]) { overflow: hidden; }
+@keyframes drawer-in { from { transform: translateX(-100%); } }
 
 .rich ul { list-style: disc; padding-left: 1.25rem; }
 .rich ol { list-style: decimal; padding-left: 1.25rem; }
@@ -184,10 +63,9 @@
 .admin textarea { @apply min-h-11 rounded-xl border border-ink/15 bg-white px-3 text-base; }
 .admin input[type="file"] { @apply py-2 text-sm; }
 .admin h1, .admin h2, .admin h3 { @apply font-display; }
-.admin table { @apply w-full overflow-hidden rounded-2xl bg-white shadow-card; }
-.admin thead tr { @apply bg-mist; }
-.admin th, .admin td { @apply px-3 py-3; }
 .admin button { @apply min-h-11; }
+/* the rich text editor brings its own compact toolbar */
+.admin .jodit-container button { min-height: 0; }
 
 .mark-loading .mark-wreath { animation: mark-turn 2.4s linear infinite; }
 .mark-loading .mark-bird, .mark-still .mark-bird { animation: mark-hover 1.8s ease-in-out infinite; }
@@ -199,7 +77,20 @@
 @keyframes mark-fly { from { transform: translate(-45%, 30%) rotate(18deg) scale(.6); opacity: 0; } }
 
 .ticker-track { animation: ticker linear infinite; }
-.ticker:hover .ticker-track, .ticker-paused .ticker-track { animation-play-state: paused; }
+.ticker-paused .ticker-track { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) { .ticker:hover .ticker-track { animation-play-state: paused; } }
+
+@media (max-width: 1023px) {
+  /* the product page has a buy bar above the tab bar: leave room under the footer for both */
+  body:has(.buy-bar) footer { padding-bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
+}
+@media (pointer: coarse) {
+  /* while typing, the keyboard takes half the screen: the bottom bars step aside */
+  body:has(input:not([type="radio"], [type="checkbox"], [type="file"]):focus, textarea:focus) :is(.tab-bar, .buy-bar) { display: none; }
+  /* bigger hit area around the banner dots */
+  .swiper-pagination-bullet { position: relative; }
+  .swiper-pagination-bullet::after { content: ""; position: absolute; inset: -14px -4px; }
+}
 @keyframes ticker { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   /* no movement asked for: show the whole notice once, wrapped */
