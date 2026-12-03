@@ -7,13 +7,15 @@ import { startShop } from "./shop.js";
 const sharp = createRequire(fileURLToPath(new URL("../../backend/package.json", import.meta.url)))("sharp");
 const COLOURS = { red: "#b3263e", blue: "#2749a8", pink: "#e07ba6", green: "#2f8f5b", resin: "#d9d4c7", gold: "#c9a227", clear: "#a9d6e5" };
 
-export default async function setup() {
+/** The local test shop with its made-up catalogue. `onReset` runs with every reset. */
+export async function startSeededShop({ port, defaultUser, onReset }) {
   const pictures = {};
   for (const [name, colour] of Object.entries(COLOURS)) pictures[`${name}.webp`] = await sharp({ create: { width: 600, height: 600, channels: 3, background: colour } }).webp().toBuffer();
 
   let shop;
   const seed = async () => {
     const { t } = shop;
+    onReset?.();
     await t.reset();
     await t.db.pool.query("TRUNCATE banners, offertag");
     await t.db.insert("offertag", { offer: "Test shop notice: delivery all over Bangladesh." });
@@ -33,10 +35,23 @@ export default async function setup() {
     await add("Gold Leaf", "gold", { price: 120, discount: 0, cost: 60, quantity: 4 });
   };
   shop = await startShop({
-    port: PORT,
+    port,
+    defaultUser,
     photo: async (name) => pictures[name],
     reset: seed,
   });
   await seed();
-  return () => shop.close();
+  return shop;
+}
+
+export default async function setup() {
+  let fake;
+  const shop = await startSeededShop({ port: PORT, onReset: () => fake?.reset() });
+  // never the real courier: whatever this computer has set is replaced by a pretend Pathao on 127.0.0.1
+  fake = await createRequire(import.meta.url)("../../backend/dist/test/fake-pathao.js").fakePathao();
+  Object.assign(process.env, fake.env);
+  return async () => {
+    fake.close();
+    await shop.close();
+  };
 }

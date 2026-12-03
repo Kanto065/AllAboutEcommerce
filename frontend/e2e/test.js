@@ -25,7 +25,9 @@ export const test = base.extend({
     context.on("weberror", (e) => errors.push(e.error().message));
     await context.route((url) => url.hostname !== "127.0.0.1", (route) => route.abort());
     await context.addInitScript((email) => {
-      if (localStorage.getItem("test-user") === null) localStorage.setItem("test-user", email);
+      try {
+        if (localStorage.getItem("test-user") === null) localStorage.setItem("test-user", email);
+      } catch { /* an empty helper frame, like the one "Save image" makes, has no storage */ }
     }, as);
     await use(page);
     if (page.url().startsWith(BASE)) await alive(page);

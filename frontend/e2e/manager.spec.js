@@ -129,7 +129,9 @@ test("moves an order through to delivered", async ({ page, request }) => {
   await buy(request, (await productNamed(request, "Gold Leaf"))._id, 1);
   await page.goto("/dashboard/Admin/orders");
   const order = page.locator("article").filter({ hasText: "Gold Leaf" });
-  for (const step of ["Confirm order", "Send out", "Mark delivered"]) await order.getByRole("button", { name: step }).click();
+  await order.getByRole("button", { name: "Confirm order" }).click();
+  await page.getByRole("button", { name: "Confirm without courier" }).click();
+  for (const step of ["Send out", "Mark delivered"]) await order.getByRole("button", { name: step }).click();
   await expect(order.getByText("Delivered", { exact: true })).toBeVisible();
   const [saved] = await api(request, "GET", `/soldItems/${ALICE}`, ALICE);
   expect(saved.status).toBe("delivered");

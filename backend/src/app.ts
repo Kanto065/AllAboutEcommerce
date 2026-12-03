@@ -3,24 +3,17 @@ import express, { type ErrorRequestHandler, type Request, type RequestHandler } 
 import multer from "multer";
 import type { PoolClient } from "pg";
 import type { z } from "zod";
+import { courierRoutes, forShopper, unresolved } from "./courier";
+import { httpError, parse } from "./http";
 import * as db from "./db";
 import * as storage from "./storage";
 import { authenticate, isAdmin, requireUser, requireAdmin, requireSelf, type Verify } from "./auth";
 import { orderTotals } from "./money";
-import { PERIODS, shopStats, type Period } from "./stats";
+import { orderAmount, PERIODS, shopStats, type Period } from "./stats";
 import * as schema from "./schemas";
 import { generateSKU, generateProductGroupId, generateSlug } from "./sku";
 import type { CartRow, Order, OrderStatus, Product } from "./types";
 
-const httpError = (status: number, message: string) => Object.assign(new Error(message), { status });
-/** The checked and converted body, or a 400 that names the bad field. */
-function parse<S extends z.ZodType>(shape: S, body: unknown): z.output<S> {
-  const result = shape.safeParse(body ?? {});
-  if (result.success) return result.data;
-  const issue = result.error.issues[0]!;
-  const field = issue.path.join(".");
-  throw httpError(400, field ? `${field}: ${issue.message}` : issue.message);
-}
 const EMAIL = "lower(doc->>'email') = lower($1)";
 const now = () => new Date().toISOString();
 const withoutCost = ({ cost, ...rest }: Product) => rest;
@@ -612,7 +605,7 @@ app.get("/soldItems/:email", requireSelf((req) => req.params.email), async (req,
   res.send(
     (await isAdmin(req))
       ? await db.find("orders", "doc->>'status' NOT IN ('pending', 'confirmed')", [], NEWEST)
-      : await db.find("orders", `${EMAIL} AND doc->>'status' = 'delivered'`, [req.params.email], NEWEST)
+      : (await db.find("orders", `${EMAIL} AND doc->>'status' = 'delivered'`, [req.params.email], NEWEST)).map(forShopper)
   );
 });
 
@@ -620,7 +613,7 @@ app.get("/orders/:email", requireSelf((req) => req.params.email), async (req, re
   res.send(
     (await isAdmin(req))
       ? await db.find("orders", "doc->>'status' NOT IN ('on the way', 'delivered')", [], NEWEST)
-      : await db.find("orders", EMAIL, [req.params.email], NEWEST)
+      : (await db.find("orders", EMAIL, [req.params.email], NEWEST)).map(forShopper)
   );
 });
 
@@ -628,7 +621,7 @@ app.get("/orders/:email", requireSelf((req) => req.params.email), async (req, re
 const NEXT: Record<OrderStatus, OrderStatus | null> = { pending: "confirmed", confirmed: "on the way", "on the way": "delivered", delivered: null };
 
 app.patch("/updateorder/:id", requireUser, async (req, res) => {
-  const { status } = parse(schema.statusUpdate, req.body);
+  const { status, paid } = parse(schema.statusUpdate, req.body);
   const admin = await isAdmin(req);
   res.send(await db.transaction(async (c) => {
     const order = await db.findById("orders", req.params.id, c, "FOR UPDATE");
@@ -636,7 +629,14 @@ app.patch("/updateorder/:id", requireUser, async (req, res) => {
     if (!admin && !received) throw httpError(403, "Not allowed");
     if (!order) throw httpError(404, "Order not found");
     if (NEXT[order.status] !== status) throw httpError(409, `An order that is "${order.status}" cannot become "${status}"`);
-    return db.updateById("orders", order._id, { status }, c);
+    if (unresolved(order)) throw httpError(409, "Sort out the Pathao parcel of this order first");
+    // an advance taken while confirming without the courier
+    const advance = admin && status === "confirmed" && !order.courier ? paid : undefined;
+    if (advance) {
+      const total = orderAmount(order, await db.find("parsesproducts", "doc->>'orderId' = $1", [order.orderId], "", c));
+      if (!(advance <= total)) throw httpError(400, "paid: cannot be more than the order total");
+    }
+    return db.updateById("orders", order._id, { status, paid: advance }, c);
   }));
 });
 
@@ -645,6 +645,7 @@ app.delete("/deleteorder/:id", requireAdmin, async (req, res) => {
     const order = await db.findById("orders", req.params.id, c, "FOR UPDATE"); // a double click restocks only once
     if (!order) throw httpError(404, "Order not found");
     if (order.status !== "pending") throw httpError(409, "Only orders that are not yet confirmed can be deleted");
+    if (order.courier) throw httpError(409, "Sort out the Pathao parcel of this order first");
     const items = await db.find("parsesproducts", "doc->>'orderId' = $1", [order.orderId], "ORDER BY doc->>'productId'", c);
     for (const item of items) await db.adjustStock(item.productId, Number(item.orderedQuantity) || 0, c); // put stock back
     await db.remove("parsesproducts", "doc->>'orderId' = $1", [order.orderId], c);
@@ -728,6 +729,8 @@ app.post("/singleOrder/:email", requireSelf((req) => req.params.email), async (r
   if (!lines.length) return void res.status(400).json({ message: "No items provided for order" });
   res.json(await db.transaction((c) => placeOrder(c, String(req.params.email), body, lines)));
 });
+
+courierRoutes(app);
 
 // ---------------------------------------------------------------- reviews
 

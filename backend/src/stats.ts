@@ -35,6 +35,9 @@ function itemValue(order: Order, lines: ReturnType<typeof line>[]): number {
   return lines.reduce((s, l) => s + l!.value, 0);
 }
 
+/** What the customer owes for an order, delivery included. NaN when it cannot be known. */
+export const orderAmount = (order: Order, items: OrderItem[]): number => itemValue(order, items.map(line)) + (amount(order.deliveryFee) || 0);
+
 export function periodStart(period: Period, now: number): number {
   return Math.floor((now + DHAKA) / DAY) * DAY - DHAKA - (PERIODS[period] - 1) * DAY;
 }

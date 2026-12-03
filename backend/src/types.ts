@@ -17,7 +17,27 @@ export interface Product extends Doc {
 export const ORDER_STATUSES = ["pending", "confirmed", "on the way", "delivered"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+/** The courier parcel of an order. "check": nobody knows whether Pathao made it; a manager must look. */
+export interface Courier {
+  state: "sending" | "check" | "sent";
+  attempt: string;
+  at: string;
+  /** cash the courier was asked to collect */
+  collect: number;
+  sandbox: boolean;
+  consignmentId?: string;
+  status?: string;
+  /** what Pathao charges the shop; no part of the order's own money */
+  fee?: number;
+  invoiceId?: string;
+  statusAt?: string;
+  reason?: string;
+}
+
 export interface Order extends Doc {
+  /** advance already paid by the customer */
+  paid?: number;
+  courier?: Courier;
   orderId: string;
   email: string;
   name: string;

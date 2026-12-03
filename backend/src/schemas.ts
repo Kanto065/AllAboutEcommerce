@@ -84,7 +84,24 @@ const delivery = z.object({
 export const cashOrder = delivery;
 const orderLine = z.object({ productId: id, orderedQuantity: quantity, code: optionalText });
 export const singleOrder = delivery.extend({ productId: id.optional(), orderedQuantity: quantity.optional(), code: optionalText, items: z.array(orderLine).optional() });
-export const statusUpdate = z.object({ status: z.enum(ORDER_STATUSES) });
+export const statusUpdate = z.object({ status: z.enum(ORDER_STATUSES), paid: price.optional() });
+
+// Pathao's own limits, checked here so a bad parcel never leaves.
+const between = (min: number, max: number) => z.string().trim().min(min, `needs at least ${min} characters`).max(max, `can have at most ${max} characters`);
+export const parcel = z.object({
+  name: between(3, 100),
+  phone: z.string().transform((v) => v.replace(/[\s()-]/g, "").replace(/^\+?88(?=01)/, "")).pipe(z.string().regex(/^01\d{9}$/, "must be an 11 digit mobile number")),
+  address: between(10, 220),
+  weight: numeric.pipe(z.number().min(0.5, "must be 0.5 to 10 kg").max(10, "must be 0.5 to 10 kg")),
+  quantity: quantity.pipe(z.number().max(1000)),
+  deliveryType: numeric.pipe(z.union([z.literal(48), z.literal(12)])),
+  note: z.string().trim().max(250).default(""),
+  paid: price,
+});
+export const parcelResolve = z.object({
+  consignmentId: z.string().trim().regex(/^[A-Za-z0-9_-]{4,40}$/, "does not look like a consignment id").optional(),
+  none: z.literal(true).optional(),
+}).refine((v) => !v.consignmentId !== !v.none, "Enter the consignment id, or confirm that no parcel was made");
 
 export const review = z.object({
   rating: numeric.pipe(z.number().int().min(1, "must be 1 to 5").max(5, "must be 1 to 5")),

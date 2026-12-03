@@ -41,6 +41,7 @@ test.describe("the manager", () => {
     await todo(page, "New orders to confirm").click();
     await expect(page).toHaveURL(/orders\?status=pending$/);
     await page.getByRole("button", { name: "Confirm order" }).click();
+    await page.getByRole("button", { name: "Confirm without courier" }).click();
     await page.getByRole("button", { name: /^All \d/ }).click();
     for (const step of ["Send out", "Mark delivered"]) await page.getByRole("button", { name: step }).click();
     await expect(page.locator("article").getByText("Delivered", { exact: true })).toBeVisible();

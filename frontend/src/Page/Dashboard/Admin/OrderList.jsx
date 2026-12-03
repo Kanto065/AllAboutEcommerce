@@ -4,14 +4,17 @@ import { Helmet } from "react-helmet-async";
 import toast from "react-hot-toast";
 import { IoSearch } from "react-icons/io5";
 import { FaWhatsapp } from "react-icons/fa";
-import { MdCall, MdContentCopy, MdListAlt } from "react-icons/md";
+import { MdCall, MdContentCopy, MdListAlt, MdReceiptLong } from "react-icons/md";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
 import { OrderItems, OrderThumb, OrderTotals, orderDate, orderSummary, useOrderItems } from "../../../Components/OrderCard";
 import Contact, { whatsapp } from "../../../Components/Contact";
 import Dialog, { ask } from "../../../Components/Dialog";
 import { failed } from "../../../Components/notify";
 import { Chip, Empty, PageHead, STATUS_LABEL, StatusBadge } from "../../../Components/ui";
+import ParcelSheet, { ParcelState, Sandbox, held, useCourier } from "./ParcelSheet";
+import Invoice from "./Invoice";
 
+// "Confirm order" opens the courier sheet; the later steps happen on the tap
 const NEXT = { pending: ["confirmed", "Confirm order"], confirmed: ["on the way", "Send out"], "on the way": ["delivered", "Mark delivered"] };
 
 export default function OrderList({ title, orders, refetch, statuses }) {
@@ -24,6 +27,9 @@ export default function OrderList({ title, orders, refetch, statuses }) {
   const [limit, setLimit] = useState(20);
   const [busy, setBusy] = useState("");
   const [open, setOpen] = useState(null); // order id
+  const [parcel, setParcel] = useState(null); // order id in the confirm sheet
+  const [invoice, setInvoice] = useState(null); // order id
+  const courier = useCourier();
 
   const term = q.trim().toLowerCase();
   const list = orders.filter(
@@ -42,16 +48,24 @@ export default function OrderList({ title, orders, refetch, statuses }) {
       setBusy("");
     }
   };
-  const advance = (o) => run(o._id, () => axiosPublic.patch(`/updateorder/${o._id}`, { status: NEXT[o.status][0] }), "Order updated");
+  const advance = (o) => held(o) ? setOpen(o._id) : o.status === "pending" ? setParcel(o._id) : run(o._id, () => axiosPublic.patch(`/updateorder/${o._id}`, { status: NEXT[o.status][0] }), "Order updated");
   const remove = async (o) => {
     if (await ask({ title: `Delete order #${o.orderId}?`, text: "The items go back into stock. This cannot be undone.", ok: "Delete order", danger: true })) run(o._id, () => axiosPublic.delete(`/deleteorder/${o._id}`), "Order deleted");
   };
-  const shown = orders.find((o) => o._id === open);
+  const byId = (id) => orders.find((o) => o._id === id);
+  const shown = byId(open);
+  const booking = byId(parcel);
+  const billed = byId(invoice);
+  const booked = (result) => {
+    setParcel(null);
+    if (result === "sent") { setOpen(null); setInvoice(booking._id); }
+    if (result === "check") setOpen(booking._id);
+  };
 
   return (
     <>
       <Helmet><title>{`All About Craft BD | ${title}`}</title></Helmet>
-      <PageHead title={title} sub={`${orders.filter((o) => o.status !== "delivered").length} open, ${orders.length} in all`} />
+      <PageHead title={title} sub={`${orders.filter((o) => o.status !== "delivered").length} open, ${orders.length} in all`}><Sandbox show={courier?.enabled && courier.sandbox} /></PageHead>
       <div className="mb-3 space-y-2">
         <label className="relative block">
           <IoSearch aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/45" />
@@ -70,7 +84,10 @@ export default function OrderList({ title, orders, refetch, statuses }) {
         </div>
       )}
       {list.length > limit && <button type="button" className="btn-line mt-3 w-full" onClick={() => setLimit(limit + 20)}>Show more ({list.length - limit} left)</button>}
-      {shown && <Details order={shown} busy={busy === shown._id} onClose={() => setOpen(null)} onAdvance={() => advance(shown)} onDelete={() => { setOpen(null); remove(shown); }} />}
+      {shown && <Details order={shown} busy={busy === shown._id} onClose={() => setOpen(null)} onAdvance={() => advance(shown)} onDelete={() => { setOpen(null); remove(shown); }}
+        refetch={refetch} onSend={() => setParcel(shown._id)} onInvoice={() => setInvoice(shown._id)} />}
+      {booking && <ParcelSheet order={booking} refetch={refetch} onClose={booked} />}
+      {billed && <Invoice order={billed} onClose={() => setInvoice(null)} />}
     </>
   );
 }
@@ -92,6 +109,8 @@ function Order({ order, busy, onOpen, onAdvance }) {
           <span className="mt-1 flex flex-wrap items-center gap-2">
             <StatusBadge status={order.status} />
             <span className="text-xs text-ink/50">#{order.orderId} · {orderDate(order)}</span>
+            {held(order) && <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">Check in Pathao panel</span>}
+            {order.courier?.consignmentId && <span className="break-all text-xs font-semibold">{order.courier.consignmentId} · {order.courier.status}</span>}
           </span>
         </span>
       </button>
@@ -99,15 +118,15 @@ function Order({ order, busy, onOpen, onAdvance }) {
         <a href={`tel:${order.phone}`} aria-label={`Call ${order.name}`} className="icon-btn bg-mist text-xl"><MdCall /></a>
         <a href={whatsapp(order.phone)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${order.name}`} className="icon-btn bg-mist text-xl"><FaWhatsapp /></a>
         {NEXT[order.status]
-          ? <button type="button" className="btn-wine ml-auto flex-1 sm:max-w-60" disabled={busy} onClick={onAdvance}>{NEXT[order.status][1]}</button>
+          ? <button type="button" className="btn-wine ml-auto flex-1 sm:max-w-60" disabled={busy} onClick={onAdvance}>{held(order) ? "Check Pathao parcel" : NEXT[order.status][1]}</button>
           : <button type="button" className="btn-line ml-auto text-sm" onClick={onOpen}>Details</button>}
       </div>
     </article>
   );
 }
 
-function Details({ order, busy, onClose, onAdvance, onDelete }) {
-  const { items, fee, total } = useOrderItems(order);
+function Details({ order, busy, onClose, onAdvance, onDelete, refetch, onSend, onInvoice }) {
+  const { items, fee, total, sum } = useOrderItems(order);
   // everything a courier booking asks for, ready to paste
   const copy = () => navigator.clipboard.writeText([order.name, order.phone, order.address, `Cash to collect: ${total}`].join("\n"))
     .then(() => toast.success("Copied"), () => toast.error("Could not copy"));
@@ -124,9 +143,11 @@ function Details({ order, busy, onClose, onAdvance, onDelete }) {
         </section>
         <OrderItems items={items} codes />
         <OrderTotals fee={fee} total={total} />
+        <ParcelState order={order} total={sum} refetch={refetch} onSend={onSend} />
+        <button type="button" className="btn-line w-full" onClick={onInvoice}><MdReceiptLong aria-hidden="true" className="text-xl" />Invoice</button>
         <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-ink/10 bg-white px-5 py-3">
-          {order.status === "pending" && <button type="button" className="btn-line text-red-600" disabled={busy} onClick={onDelete}>Delete order</button>}
-          {NEXT[order.status]
+          {order.status === "pending" && !order.courier && <button type="button" className="btn-line text-red-600" disabled={busy} onClick={onDelete}>Delete order</button>}
+          {NEXT[order.status] && !held(order)
             ? <button type="button" className="btn-wine flex-1" disabled={busy} onClick={onAdvance}>{NEXT[order.status][1]}</button>
             : <form method="dialog" className="flex-1"><button className="btn-line w-full">Close</button></form>}
         </div>

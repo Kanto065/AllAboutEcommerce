@@ -11,7 +11,7 @@ export function useOrderItems(order) {
   const items = data || (isError ? [] : null);
   const fee = Number(order.deliveryFee) || 0;
   const subtotal = (items || []).reduce((s, i) => s + finalPrice(i) * i.orderedQuantity, 0);
-  return { items, fee, total: items ? money(subtotal + fee) : "..." };
+  return { items, fee, sum: subtotal + fee, total: items ? money(subtotal + fee) : "..." };
 }
 
 export const orderDate = (order) => (order.orderDate
@@ -85,6 +85,9 @@ export default function OrderCard({ order, children }) {
             </li>
           ))}
         </ol>
+        {order.courier?.consignmentId && (
+          <p className="rounded-xl bg-mist p-3 text-sm">Pathao parcel <b className="select-text break-all">{order.courier.consignmentId}</b><span className="block text-ink/70">Courier status: {order.courier.status}</span></p>
+        )}
         {children}
       </div>
       <details className="group border-t border-ink/10">
