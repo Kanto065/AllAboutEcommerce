@@ -2,14 +2,17 @@
   "name": "allabout-api",
   "version": "2.0.0",
   "private": true,
-  "main": "src/index.js",
+  "main": "dist/src/index.js",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "migrate:mongo": "node scripts/migrate-from-mongo.js"
+    "start": "node dist/src/index.js",
+    "dev": "tsc && node dist/src/index.js",
+    "migrate:mongo": "tsc && node scripts/migrate-from-mongo.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc && node --test --test-concurrency=1 dist/test/*.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -19,9 +22,17 @@
     "minio": "^8.0.5",
     "multer": "^2.0.2",
     "pg": "^8.16.3",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "mongodb": "^6.12.0"
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^20.19.43",
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "mongodb": "^6.12.0",
+    "typescript": "^5.9.3"
   }
 }

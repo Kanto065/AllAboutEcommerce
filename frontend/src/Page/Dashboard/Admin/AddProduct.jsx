@@ -119,7 +119,7 @@ export default function AddProduct({ setAdd, setReload }) {
             }
         } catch (error) {
             console.error('Error adding product:', error);
-            setMessage('An error occurred while adding the product');
+            setMessage(error.response?.data?.message || 'An error occurred while adding the product');
         } finally {
             setLoading(false);
         }

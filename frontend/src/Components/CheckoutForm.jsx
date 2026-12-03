@@ -2,8 +2,7 @@ import { useState } from "react";
 import useDatabaseUser from "../Hooks/useDatabaseUser";
 import useAuth from "../Hooks/useAuth";
 import { money } from "./ui";
-
-const AREAS = [{ fee: 80, label: "Inside Dhaka" }, { fee: 150, label: "Outside Dhaka" }];
+import { DELIVERY_AREAS } from "../money";
 
 // Delivery details + total + place order. Used by the cart page and by "Buy now".
 export default function CheckoutForm({ subtotal, saved = 0, count, disabled, blocked, onSubmit }) {
@@ -50,7 +49,7 @@ export default function CheckoutForm({ subtotal, saved = 0, count, disabled, blo
       <fieldset>
         <legend className="label">Delivery area</legend>
         <div className="grid grid-cols-2 gap-2">
-          {AREAS.map((a) => (
+          {DELIVERY_AREAS.map((a) => (
             <label key={a.fee} className={`cursor-pointer rounded-2xl border-2 p-3 ${fee === a.fee ? "border-wine bg-wine-tint" : "border-ink/10"}`}>
               <input type="radio" name="area" className="sr-only" checked={fee === a.fee} onChange={() => setFee(a.fee)} />
               <span className="block font-semibold">{a.label}</span>

@@ -153,7 +153,7 @@ function ProductGroupEditForm({ groupData, navigate, axiosPublic }) {
             Swal.fire({
                 icon: 'error',
                 title: 'Error',
-                text: 'Failed to update product group'
+                text: error.response?.data?.message || 'Failed to update product group'
             });
         } finally {
             setLoading(false);
@@ -381,7 +381,7 @@ export default function UpdateProduct() {
             Swal.fire({
                 icon: 'error',
                 title: 'Update Failed',
-                text: 'An error occurred while updating the product'
+                text: error.response?.data?.message || 'An error occurred while updating the product'
             });
         } finally {
             setLoading(false);

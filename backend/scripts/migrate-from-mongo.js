@@ -6,8 +6,8 @@ require("dotenv").config();
 const fs = require("fs");
 const path = require("path");
 const { MongoClient } = require("mongodb");
-const db = require("../src/db");
-const storage = require("../src/storage");
+const db = require("../dist/src/db");
+const storage = require("../dist/src/storage");
 
 const OLD_IMAGE_HOST = /https?:\/\/server\.allaboutcraftbd\.(shop|com)\/uploads\//g;
 const COLLECTIONS = [

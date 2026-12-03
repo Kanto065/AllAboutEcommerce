@@ -1,27 +1,28 @@
-const crypto = require("crypto");
-const Minio = require("minio");
-const sharp = require("sharp");
+import crypto from "node:crypto";
+import type { Response } from "express";
+import * as Minio from "minio";
+import sharp from "sharp";
 
-const BUCKET = process.env.MINIO_BUCKET || "allabout-uploads";
+export const BUCKET = process.env.MINIO_BUCKET || "allabout-uploads";
 
-const minio = new Minio.Client({
+export const minio = new Minio.Client({
   endPoint: process.env.MINIO_ENDPOINT || "localhost",
   port: Number(process.env.MINIO_PORT || 9000),
   useSSL: process.env.MINIO_USE_SSL === "true",
-  accessKey: process.env.MINIO_ACCESS_KEY,
-  secretKey: process.env.MINIO_SECRET_KEY,
+  accessKey: process.env.MINIO_ACCESS_KEY ?? "",
+  secretKey: process.env.MINIO_SECRET_KEY ?? "",
 });
 
-const EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/avif": ".avif" };
+const EXT: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/avif": ".avif" };
 
-async function init() {
+export async function init() {
   if (!(await minio.bucketExists(BUCKET))) await minio.makeBucket(BUCKET);
 }
 
 // Standard web compression: fix phone rotation, fit within 2000px, WebP quality 82 (looks the same, ~5-10x smaller).
 // GIFs are stored untouched so animations keep working.
 const MAX_SIDE = 2000;
-async function compressImage(buffer, mimetype) {
+export async function compressImage(buffer: Buffer, mimetype: string) {
   if (mimetype === "image/gif") return { buffer, ext: ".gif", type: mimetype };
   const out = await sharp(buffer)
     .rotate()
@@ -32,7 +33,7 @@ async function compressImage(buffer, mimetype) {
 }
 
 // Stores an uploaded image and returns its public path. The bucket stays private: images are served by GET /uploads/:name.
-async function saveImage(file) {
+export async function saveImage(file: { buffer: Buffer; mimetype: string }) {
   if (!EXT[file.mimetype]) throw Object.assign(new Error("Only JPEG, PNG, WebP, GIF or AVIF images are allowed"), { status: 400 });
   let img;
   try {
@@ -45,8 +46,8 @@ async function saveImage(file) {
   return { filename: name, url: `/uploads/${name}` };
 }
 
-async function streamImage(name, res) {
-  if (!/^[\w.-]+$/.test(name)) return res.sendStatus(404);
+export async function streamImage(name: string, res: Response) {
+  if (!/^[\w.-]+$/.test(name)) return void res.sendStatus(404);
   try {
     const stat = await minio.statObject(BUCKET, name);
     res.set({
@@ -56,10 +57,10 @@ async function streamImage(name, res) {
       "X-Content-Type-Options": "nosniff",
     });
     (await minio.getObject(BUCKET, name)).pipe(res);
-  } catch (err) {
-    if (err.code === "NotFound" || err.code === "NoSuchKey") return res.sendStatus(404);
-    throw err;
+  } catch (error) {
+    const err = error as { code?: string };
+    if (err.code === "NotFound" || err.code === "NoSuchKey") return void res.sendStatus(404);
+    throw error;
   }
 }
 
-module.exports = { minio, BUCKET, init, compressImage, saveImage, streamImage };

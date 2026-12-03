@@ -4,8 +4,8 @@
 //   docker compose run --rm allabout-api node scripts/compress-existing-images.js
 require("dotenv").config();
 const path = require("path");
-const db = require("../src/db");
-const { minio, BUCKET, compressImage } = require("../src/storage");
+const db = require("../dist/src/db");
+const { minio, BUCKET, compressImage } = require("../dist/src/storage");
 
 const MIME = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" };
 const TABLES = ["products", "topsells", "maincategories", "categories", "subcategories", "users", "parsesproducts", "orders", "banners", "offertag", "reviews"];

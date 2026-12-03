@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { IoMdAdd, IoMdRemove } from "react-icons/io";
 import BrandMark from "./BrandMark";
+import { finalPrice, money } from "../money";
 
-export const finalPrice = (p) => Number(p?.price || 0) * (1 - Number(p?.discount || 0) / 100);
-export const money = (n) => `৳${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
+export { finalPrice, money };
 
 export function PageHead({ title, sub, children }) {
   return (
