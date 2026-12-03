@@ -63,6 +63,10 @@ const router = createBrowserRouter([
             path: '/dashboard/Admin',
             children: [
               {
+                index: true,
+                lazy: page(() => import("../Page/Dashboard/Admin/Overview"))
+              },
+              {
                 path: '/dashboard/Admin/orders',
                 lazy: page(() => import("../Page/Dashboard/Admin/OrderedProduct"))
               },
@@ -73,6 +77,14 @@ const router = createBrowserRouter([
               {
                 path: '/dashboard/Admin/allProducts',
                 lazy: page(() => import("../Page/Dashboard/Admin/AllProduct"))
+              },
+              {
+                path: '/dashboard/Admin/allProducts/group/new',
+                lazy: page(() => import("../Page/Dashboard/Admin/ProductEditor"))
+              },
+              {
+                path: '/dashboard/Admin/allProducts/group/:groupId',
+                lazy: page(() => import("../Page/Dashboard/Admin/ProductEditor"))
               },
               {
                 path: '/dashboard/Admin/allProducts/:pname',

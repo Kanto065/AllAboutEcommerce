@@ -26,6 +26,7 @@ export const roleUpdate = z.object({ status: z.enum(["user", "admin"]) });
 export const productCreate = z.looseObject({ name: text, price, quantity: stock, discount: percent.default(0), cost, images });
 export const productUpdate = z.object({
   name: text.optional(), price: price.optional(), quantity: stock.optional(), discount: percent.optional(), cost,
+  stockSeen: numeric.optional(),
   mainCategory: optionalText, category: optionalText, subCategory: z.string().optional(),
   description: z.string().optional(), details: z.string().optional(), variants: z.unknown().optional(), images,
 });
@@ -42,6 +43,27 @@ export const groupCreate = z.object({
   })).min(1, "needs at least one variant"),
 });
 export const groupUpdate = z.object({ sharedInfo });
+
+// The product-with-options editor saves everything at once. Shared fields are all required so none is wiped by
+// omission; category names are not trimmed because they must match the category list exactly.
+const photos = z.array(z.string().min(1)).min(1, "needs a photo");
+const groupOption = z.object({
+  id: text.optional(), // an option of this product
+  moveIn: text.optional(), // a separate product to bring in
+  name: text.optional(), price: price.optional(), cost, discount: percent.optional(), images: photos.optional(),
+  size: z.string().trim().max(60).optional(),
+  quantity: stock.optional(), // new options only
+  stock: z.object({ seen: numeric, set: stock }).optional(), // stock changes: what the screen showed, and the new count
+});
+export const groupSave = z.object({
+  groupId: text.optional(),
+  shared: z.object({
+    productGroupName: text, mainCategory: z.string().min(1, "is required"), category: z.string(), subCategory: z.string(),
+    description: z.string(), details: z.string(), groupImages: z.array(z.string().min(1)),
+  }),
+  options: z.array(groupOption).max(300),
+  remove: z.array(z.object({ id: text, action: z.enum(["delete", "detach"]) })).max(300),
+});
 export const variantCreate = z.looseObject({ productGroupId: text, name: text, price, quantity: stock, discount: percent.default(0), cost, images });
 export const variantUpdate = z.object({
   name: text.optional(), price: price.optional(), cost, quantity: stock.optional(), discount: percent.optional(),

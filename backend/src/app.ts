@@ -7,6 +7,7 @@ import * as db from "./db";
 import * as storage from "./storage";
 import { authenticate, isAdmin, requireUser, requireAdmin, requireSelf, type Verify } from "./auth";
 import { orderTotals } from "./money";
+import { PERIODS, shopStats, type Period } from "./stats";
 import * as schema from "./schemas";
 import { generateSKU, generateProductGroupId, generateSlug } from "./sku";
 import type { CartRow, Order, OrderStatus, Product } from "./types";
@@ -25,6 +26,7 @@ const now = () => new Date().toISOString();
 const withoutCost = ({ cost, ...rest }: Product) => rest;
 // Product cost (purchase price) is only shown to admins.
 const forViewer = async (req: Request<any, any, any, any>, products: Product[]) => ((await isAdmin(req)) ? products : products.map(withoutCost));
+const IN_ORDER = "ORDER BY created_at, NULLIF(doc->>'displayOrder', '')::int, id";
 const productsByIds = (ids: unknown[], c?: PoolClient) => db.find("products", "id = ANY($1)", [ids.map(String)], "", c);
 
 export function createApp(verify: Verify) {
@@ -131,7 +133,7 @@ app.get("/products/:id/with-variants", async (req, res) => {
   }
   const variants = await forViewer(
     req,
-    await db.find("products", "doc->>'productGroupId' = $1", [product.productGroupId], "ORDER BY created_at")
+    await db.find("products", "doc->>'productGroupId' = $1", [product.productGroupId], IN_ORDER)
   );
   res.json({
     success: true,
@@ -153,7 +155,15 @@ app.get("/search/:text", async (req, res) => {
 });
 
 app.patch("/updateProduct/:id", requireAdmin, async (req, res) => {
-  res.send(await db.updateById("products", req.params.id, { ...parse(schema.productUpdate, req.body), updatedAt: now() }));
+  const { stockSeen, ...change } = parse(schema.productUpdate, req.body);
+  res.send(await db.transaction(async (c) => {
+    // a stock number typed over an old screen must not undo a sale made since
+    if (stockSeen !== undefined && change.quantity !== undefined) {
+      const product = await db.findById("products", req.params.id, c, "FOR UPDATE");
+      if (product && (Number(product.quantity) || 0) !== stockSeen) throw httpError(409, `Stock changed while you were editing (now ${Number(product.quantity) || 0}). Nothing was saved.`);
+    }
+    return db.updateById("products", req.params.id, { ...change, updatedAt: now() }, c);
+  }));
 });
 
 app.delete("/deleteProduct/:id", requireAdmin, async (req, res) => {
@@ -161,6 +171,115 @@ app.delete("/deleteProduct/:id", requireAdmin, async (req, res) => {
 });
 
 // ---------------------------------------------------------------- product groups (variants)
+
+const sameName = (name: string) => name.trim().toLowerCase();
+
+/** Creates or updates a product with options. Runs inside one transaction: any refusal changes nothing. */
+async function saveGroup(c: PoolClient, { groupId, shared, options, remove }: z.output<typeof schema.groupSave>) {
+  // ponytail: one lock for all product saves, so two saves cannot both add the same name; fine for one shop's managers
+  await c.query("SELECT pg_advisory_xact_lock(hashtext('product-groups'))");
+  const ids = [...options.map((o) => o.id ?? o.moveIn), ...remove.map((r) => r.id)].filter((v) => v !== undefined);
+  if (new Set(ids).size !== ids.length || options.some((o) => o.id && o.moveIn)) throw httpError(400, "The same option is listed twice");
+  // rows are locked in id order, the order checkout takes stock in, so the two cannot deadlock
+  const locked = await db.find("products", "doc->>'productGroupId' = $1 OR id = ANY($2)", [groupId ?? null, ids], "ORDER BY id FOR UPDATE", c);
+  const members = locked.filter((p) => groupId && p.productGroupId === groupId);
+  if (groupId && !members.length) throw httpError(404, "This product no longer exists");
+  const member = (id: string) => {
+    const found = members.find((p) => p._id === id);
+    if (!found) throw httpError(409, "An option is no longer part of this product. Reload and try again.");
+    return found;
+  };
+
+  const changes = options.map((o) => {
+    let old: Product | undefined;
+    if (o.id) old = member(o.id);
+    if (o.moveIn) {
+      old = locked.find((p) => p._id === o.moveIn);
+      if (!old || old.productGroupId) throw httpError(409, "That product was deleted or already belongs to another product");
+    }
+    if (!old && (!o.name || o.price === undefined || o.quantity === undefined || !o.images)) throw httpError(400, "A new option needs a name, price, stock and a photo");
+    if (old && o.quantity !== undefined) throw httpError(400, "Send stock changes together with the stock that was shown");
+    // a sale (or another admin) changed the count since the screen loaded: never overwrite it
+    if (old && o.stock && (Number(old.quantity) || 0) !== o.stock.seen) throw httpError(409, `Stock of "${old.name}" changed while you were editing (now ${old.quantity}). Nothing was saved.`);
+    return { o, old };
+  });
+  const removed = remove.map((r) => ({ ...r, old: member(r.id) }));
+
+  const kept = members.filter((p) => !remove.some((r) => r.id === p._id));
+  const movedIn = changes.flatMap(({ o, old }) => (o.moveIn ? [old!] : []));
+  const added = changes.filter((x) => !x.old);
+  // Only names being introduced must be unique. Old duplicates (several "Red") never block other changes.
+  const names = [
+    ...[...kept, ...movedIn].map((p) => {
+      const to = changes.find((x) => x.old?._id === p._id)?.o.name;
+      return { name: to ?? p.name, introduced: movedIn.includes(p) || (!!to && sameName(to) !== sameName(p.name)) };
+    }),
+    ...added.map((x) => ({ name: x.o.name!, introduced: true })),
+  ];
+  if (!names.length) throw httpError(400, "A product needs at least one option. To remove it all, delete it from the product list.");
+  const clash = names.find((n) => n.introduced && names.some((m) => m !== n && sameName(m.name) === sameName(n.name)));
+  if (clash) throw httpError(409, `Two options would be called "${clash.name}". Give them different names or sizes.`);
+
+  // Featured lists point at products by name. Follow a rename when the list was showing the renamed product.
+  const featured: { ids: string[]; name: string }[] = [];
+  for (const { o, old } of changes) {
+    if (!old || !o.name || o.name === old.name) continue;
+    const [shown] = await db.find("products", "doc->>'name' = $1", [old.name], "ORDER BY created_at, id LIMIT 1", c);
+    if (shown?._id !== old._id) continue;
+    featured.push({ ids: (await db.find("topsells", "doc->>'name' = $1", [old.name], "", c)).map((x) => x._id), name: o.name });
+  }
+
+  for (const { id, action, old } of removed) {
+    if (action === "delete") await db.removeById("products", id, c);
+    else {
+      const { group: _size, ...attributes } = (old.variantAttributes ?? {}) as Record<string, unknown>;
+      await c.query(
+        `UPDATE products SET doc = (doc - 'productGroupId' - 'productGroupName' - 'groupImages' - 'displayOrder') || $2::jsonb WHERE id = $1`,
+        [id, JSON.stringify({ isMainProduct: true, variantAttributes: attributes, updatedAt: now() })]
+      );
+    }
+  }
+
+  const productGroupId = groupId ?? generateProductGroupId();
+  const info = { ...shared, productGroupId, updatedAt: now() };
+  const timestamp = Date.now();
+  let main = kept.find((p) => p.isMainProduct)?._id ?? kept[0]?._id ?? movedIn[0]?._id;
+  let order = Math.max(members.length - 1, ...members.map((p) => Number(p.displayOrder) || 0));
+
+  for (const [index, { o }] of added.entries()) {
+    const { insertedId } = await db.insert("products", {
+      ...info, name: o.name, slug: generateSlug(o.name!), price: o.price, cost: o.cost, quantity: o.quantity,
+      discount: o.discount ?? 0, images: o.images, variantAttributes: o.size ? { group: o.size } : {},
+      sku: generateSKU(shared.mainCategory, timestamp, index + 1), status: "active", displayOrder: ++order, createdAt: now(),
+    }, c);
+    main ??= insertedId;
+    await db.updateById("products", insertedId, { isMainProduct: insertedId === main }, c);
+  }
+
+  for (const p of [...kept, ...movedIn]) {
+    const o = changes.find((x) => x.old?._id === p._id)?.o;
+    const attributes: Record<string, unknown> = { ...(p.variantAttributes as object) };
+    if (o?.size) attributes.group = o.size;
+    else if (o?.size === "") delete attributes.group;
+    await db.updateById("products", p._id, {
+      ...info, // every option, edited or not, carries the product's shared information
+      isMainProduct: p._id === main,
+      ...(movedIn.includes(p) && { displayOrder: ++order }),
+      ...(o && {
+        name: o.name, ...(o.name && { slug: generateSlug(o.name) }), price: o.price, cost: o.cost, discount: o.discount,
+        images: o.images, quantity: o.stock?.set, ...(o.size !== undefined && { variantAttributes: attributes }),
+      }),
+    }, c);
+  }
+
+  for (const f of featured) await db.update("topsells", "id = ANY($1)", [f.ids], { name: f.name }, c);
+  return productGroupId;
+}
+
+app.post("/products/group/save", requireAdmin, async (req, res) => {
+  const body = parse(schema.groupSave, req.body);
+  res.json({ success: true, productGroupId: await db.transaction((c) => saveGroup(c, body)) });
+});
 
 app.post("/products/group", requireAdmin, async (req, res) => {
   const { sharedInfo, variants } = parse(schema.groupCreate, req.body);
@@ -216,7 +335,7 @@ app.post("/products/group", requireAdmin, async (req, res) => {
 app.get("/products/group/:groupId", async (req, res) => {
   const products = await forViewer(
     req,
-    await db.find("products", "doc->>'productGroupId' = $1", [req.params.groupId], "ORDER BY created_at")
+    await db.find("products", "doc->>'productGroupId' = $1", [req.params.groupId], IN_ORDER)
   );
   if (!products.length) return void res.status(404).json({ success: false, message: "Product group not found" });
   const totalQuantity = products.reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
@@ -476,6 +595,16 @@ app.delete("/wishlist", requireSelf((req) => req.query.email), async (req, res) 
 });
 
 // ---------------------------------------------------------------- orders
+
+// The manager's dashboard. ponytail: reads every order each time; filter by date in SQL once there are many thousands.
+app.get("/admin/stats", requireAdmin, async (req, res) => {
+  const period = String(req.query.period || "today");
+  if (!Object.hasOwn(PERIODS, period)) throw httpError(400, "period must be today, 7d or 30d");
+  const { rows } = await db.pool.query<{ id: string; doc: Order; created_at: Date }>("SELECT id, doc, created_at FROM orders");
+  const orders = rows.map((r) => ({ order: { ...r.doc, _id: r.id }, at: Date.parse(r.doc.createdAt) || r.created_at.getTime() }));
+  const [items, products] = await Promise.all([db.find("parsesproducts"), db.find("products")]);
+  res.send(shopStats(period as Period, Date.now(), orders, items, products));
+});
 
 const NEWEST = "ORDER BY doc->>'createdAt' DESC";
 

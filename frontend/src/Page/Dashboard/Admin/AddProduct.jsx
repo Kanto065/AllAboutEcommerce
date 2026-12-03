@@ -4,6 +4,7 @@ import { api as axios } from "../../../Hooks/useAxiosPublic";
 import JoditEditor from 'jodit-react';
 import { FaImage } from 'react-icons/fa';
 import useAxiosPublic from '../../../Hooks/useAxiosPublic';
+import PhotoPick from '../../../Components/PhotoPick';
 import useCategories from '../../../Hooks/useCategories';
 import useMainCategories from '../../../Hooks/useMainCategories';
 import useSubCategories from '../../../Hooks/useSubCategories';
@@ -82,6 +83,11 @@ export default function AddProduct({ setAdd, setReload }) {
         e.preventDefault();
         setLoading(true);
         setMessage('');
+        if (!images.length) {
+            setMessage('Add at least one photo.');
+            setLoading(false);
+            return;
+        }
 
         try {
             // Upload all images
@@ -135,7 +141,7 @@ export default function AddProduct({ setAdd, setReload }) {
                 <div>
                     <h3 className="text-2xl font-bold mb-4">Add Single Product</h3>
                     <p className="text-ink/60 mb-6">
-                        Add a single product without variants. For products with variants, use "Add Product With Variants".
+                        Add a single product without variants. For products with variants, use &quot;Add with options&quot;.
                     </p>
                 </div>
 
@@ -327,20 +333,14 @@ export default function AddProduct({ setAdd, setReload }) {
                     )}
 
                     {/* Upload Button with Dashed Border */}
-                    <label className="drop">
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        <PhotoPick onChange={handleImageChange}>
                         <FaImage className="text-ink/60" />
                         <span className="text-sm text-ink/60">
                             {imagePreviews.length > 0 ? 'Add More Images' : 'Upload Images'}
                         </span>
-                        <input
-                            type="file"
-                            className="sr-only"
-                            accept="image/*"
-                            multiple
-                            onChange={handleImageChange}
-                            required={images.length === 0}
-                        />
-                    </label>
+                        </PhotoPick>
+                    </div>
                     <p className="text-sm text-ink/60 mt-1">
                         Upload multiple images. First image will be the main image.
                     </p>

@@ -1,3 +1,9 @@
 node_modules
 dist
 .env.local
+
+# test-only code never goes into the image
+e2e
+playwright.config.js
+test-results
+playwright-report

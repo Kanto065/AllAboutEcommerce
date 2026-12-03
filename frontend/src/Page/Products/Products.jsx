@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { IoSearch } from "react-icons/io5";
+import { IoOptionsOutline, IoSearch } from "react-icons/io5";
+import Dialog from "../../Components/Dialog";
 import useAllProducts from "../../Hooks/useAllProducts";
 import useMainCategories from "../../Hooks/useMainCategories";
 import useCategories from "../../Hooks/useCategories";
@@ -41,6 +43,16 @@ export default function Products() {
     setParams(next, { replace: true });
   };
 
+  const [sheet, setSheet] = useState(false);
+  // the sheet's choices are applied when it has closed
+  const apply = (choice) => {
+    setSheet(false);
+    if (!choice) return;
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(choice)) value ? next.set(key, value) : next.delete(key);
+    setParams(next, { replace: true });
+  };
+
   // searched here, from the full product list, so results keep their price and stock
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (p) => {
@@ -74,7 +86,7 @@ export default function Products() {
           <h1 className="section-title">{q ? `Results for "${q}"` : title}</h1>
           <p className="text-ink/60">{list.length} {list.length === 1 ? "product" : "products"}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="hidden items-center gap-2 md:flex">
           <Chip active={inStock} onClick={() => set("stock", inStock ? "" : "1")}>In stock</Chip>
           <select value={sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort products" className="field w-auto rounded-full">
             {Object.entries(SORTS).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}
@@ -88,6 +100,35 @@ export default function Products() {
       ) : (
         <Empty icon={<IoSearch />} title="No products found" text="Try another word or category, or ask us on Messenger." />
       )}
+      <div className="pointer-events-none sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[150] flex justify-start md:hidden">
+        <button type="button" onClick={() => setSheet(true)} className="btn pointer-events-auto bg-ink text-white shadow-card">
+          <IoOptionsOutline className="text-xl" /> Filter and sort{(sort || inStock) && <span className="h-2.5 w-2.5 rounded-full bg-coral" aria-label="on" />}
+        </button>
+      </div>
+      {sheet && <Filters start={{ sort, stock: inStock ? "1" : "" }} onDone={apply} />}
     </main>
+  );
+}
+
+function Filters({ start, onDone }) {
+  const [choice, setChoice] = useState(start);
+  const row = (on) => `flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 font-semibold ${on ? "border-wine bg-wine-tint" : "border-ink/10"}`;
+  return (
+    <Dialog title="Filter and sort" onClose={(value) => onDone(value === "apply" && choice)}>
+      <form method="dialog" className="space-y-4">
+        <fieldset className="space-y-2">
+          <legend className="label">Sort by</legend>
+          {Object.entries(SORTS).map(([key, [label]]) => (
+            <label key={key} className={row(choice.sort === key)}>
+              <input type="radio" name="sort" checked={choice.sort === key} onChange={() => setChoice((c) => ({ ...c, sort: key }))} className="h-5 w-5" /> {label}
+            </label>
+          ))}
+        </fieldset>
+        <label className={row(!!choice.stock)}>
+          <input type="checkbox" checked={!!choice.stock} onChange={(e) => setChoice((c) => ({ ...c, stock: e.target.checked ? "1" : "" }))} className="h-5 w-5" /> In stock only
+        </label>
+        <button value="apply" className="btn-wine w-full text-lg">Show products</button>
+      </form>
+    </Dialog>
   );
 }

@@ -20,13 +20,14 @@
   .card { @apply rounded-2xl bg-white shadow-card; }
   .label { @apply mb-1 block text-sm font-semibold; }
   .field { @apply min-h-11 w-full rounded-xl border border-ink/15 bg-white px-3 text-base outline-none transition focus:border-wine focus:ring-2 focus:ring-wine/20; }
-  /* dialogs (Components/Dialog.jsx): bottom sheet on phones, centred box on larger screens */
-  .sheet { @apply fixed mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-ink md:my-auto md:max-w-lg md:rounded-3xl; }
+  /* dialogs (Components/Dialog.jsx): bottom sheet on phones, centred box on larger screens.
+     Their margins are important: a dialog written inside a space-y-* list would otherwise inherit that gap. */
+  .sheet { @apply fixed mx-auto !mb-0 !mt-auto max-h-[92dvh] w-full max-w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-ink md:!my-auto md:max-w-lg md:rounded-3xl; }
   .sheet > .dialog-body { @apply p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]; }
-  .drawer { @apply fixed m-0 h-full max-h-full w-[85%] max-w-80 overflow-y-auto overscroll-contain bg-white text-ink; }
+  .drawer { @apply fixed !m-0 h-full max-h-full w-[85%] max-w-80 overflow-y-auto overscroll-contain bg-white text-ink; }
   .drawer > .dialog-body { @apply pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]; }
   .drawer[open] { animation: drawer-in .25s ease-out; }
-  .search-box { @apply fixed mx-auto mb-auto mt-[calc(1rem+env(safe-area-inset-top))] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-3xl bg-white text-ink md:mt-16; }
+  .search-box { @apply fixed mx-auto !mb-auto !mt-[calc(1rem+env(safe-area-inset-top))] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-3xl bg-white text-ink md:!mt-16; }
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition active:scale-95; }
   .btn-wine { @apply btn bg-wine text-white hover:bg-wine-dark; }
   .btn-line { @apply btn border border-ink/15 bg-white text-ink hover:border-wine hover:text-wine; }
@@ -88,7 +89,9 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 @media (pointer: coarse) {
   /* while typing, the keyboard takes half the screen: the bottom bars step aside */
-  body:has(input:not([type="radio"], [type="checkbox"], [type="file"]):focus, textarea:focus) :is(.tab-bar, .buy-bar, .install-fab) { display: none; }
+  /* they come back a moment after the field is left: a bar that reappears under the finger would steal that tap */
+  :is(.tab-bar, .buy-bar, .install-fab) { transition: visibility 0s .35s; }
+  body:has(input:not([type="radio"], [type="checkbox"], [type="file"]):focus, textarea:focus) :is(.tab-bar, .buy-bar:not(.save-bar), .install-fab) { visibility: hidden; transition-delay: 0s; }
   /* bigger hit area around the banner dots */
   .swiper-pagination-bullet { position: relative; }
   .swiper-pagination-bullet::after { content: ""; position: absolute; inset: -14px -4px; }
@@ -100,3 +103,12 @@ html:has(dialog[open]) { overflow: hidden; }
   .ticker-track > span:last-child, .ticker-copy { display: none; }
   .ticker-track > span { flex-shrink: 1; }
 }
+
+/* full-screen photo viewer */
+.viewer { width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0 !important; background: #0f1426; color: #fff; overflow: hidden; overscroll-behavior: contain; }
+.viewer > .dialog-body { height: 100%; padding-top: env(safe-area-inset-top); }
+.viewer::backdrop { background: #0f1426; }
+.sheet, .drawer { transition: translate .2s ease-out; }
+.buy-thumb { animation: thumb-in .25s ease-out; }
+@keyframes thumb-in { from { transform: translateY(70%); opacity: 0; } }
+@media (hover: none) { summary:active { opacity: .7; } }

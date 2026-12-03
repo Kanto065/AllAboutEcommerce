@@ -1,5 +1,6 @@
 import { thumb } from "../../../img";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
 import { MdDeleteOutline } from "react-icons/md";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
@@ -28,10 +29,55 @@ export default function CartItem({ product, reload }) {
     }
   };
   const setQty = (quantity) => run(() => axiosPublic.patch(`/cart`, { email: databaseUser?.email, productId: product._id, variant: product.variant, quantity }));
-  const remove = () => run(() => axiosPublic.delete(`/cart`, { params: { email: databaseUser?.email, productId: product._id, variant: product.variant?.name } }));
+  const putBack = async () => {
+    try {
+      await axiosPublic.post(`/cart`, { email: databaseUser?.email, productId: product._id, variant: product.variant, quantity: qty, code: product.code });
+      await reload();
+    } catch (err) {
+      failed(err, "Could not put it back.");
+    }
+  };
+  const remove = () => run(async () => {
+    await axiosPublic.delete(`/cart`, { params: { email: databaseUser?.email, productId: product._id, variant: product.variant?.name } });
+    // nothing to put back once it is sold out
+    toast((t) => (
+      <span className="flex items-center gap-3">
+        Removed from your cart
+        {!soldOut && <button type="button" className="min-h-11 font-bold text-wine underline" onClick={() => { toast.dismiss(t.id); putBack(); }}>Undo</button>}
+      </span>
+    ), { id: `removed-${product._id}`, duration: 8000 });
+  });
+
+  // swipe left to remove. Only a clearly sideways drag counts, and never one that starts at the screen edge.
+  const row = useRef(null);
+  const from = useRef(null);
+  const pulled = useRef(0);
+  const slide = (x) => { pulled.current = x; row.current.style.translate = x ? `${x}px` : ""; };
+  const swipe = {
+    onTouchStart: (e) => {
+      const t = e.touches[0];
+      from.current = e.touches.length === 1 && t.clientX > 24 && t.clientX < window.innerWidth - 24 ? t : null;
+    },
+    onTouchMove: (e) => {
+      if (!from.current || busy) return;
+      const x = e.touches[0].clientX - from.current.clientX;
+      const y = e.touches[0].clientY - from.current.clientY;
+      if (!pulled.current && Math.abs(y) > Math.abs(x)) from.current = null; // the page is scrolling
+      else if (x < -10 || pulled.current) slide(Math.min(0, x));
+    },
+    onTouchEnd: () => {
+      const far = -pulled.current > row.current.offsetWidth * 0.4;
+      from.current = null;
+      slide(0);
+      if (far) remove();
+    },
+    onTouchCancel: () => { from.current = null; slide(0); },
+  };
 
   return (
-    <li className={`card flex gap-3 p-3 ${soldOut || short ? "ring-2 ring-red-300" : ""} ${busy ? "opacity-60" : ""}`}>
+    <li className="relative touch-pan-y rounded-2xl bg-red-600">
+      <span aria-hidden="true" className="absolute inset-y-0 right-5 grid place-items-center font-bold text-white">Remove</span>
+      <div ref={row} {...swipe} className={`card relative flex gap-3 p-3 transition-[translate] ${soldOut || short ? "ring-2 ring-red-300" : ""} ${busy ? "opacity-60" : ""}`}>
       <Link to={url} className="shrink-0">
         <img src={thumb(product.images?.[0])} alt="" className={`h-24 w-24 rounded-xl object-cover ${soldOut ? "grayscale" : ""}`} />
       </Link>
@@ -57,6 +103,7 @@ export default function CartItem({ product, reload }) {
             {product.discount > 0 && <del className="ml-1.5 text-sm font-medium text-ink/45">{money(product.price * qty)}</del>}
           </p>
         </div>
+      </div>
       </div>
     </li>
   );

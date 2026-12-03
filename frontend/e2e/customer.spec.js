@@ -1,0 +1,155 @@
+import { ALICE, alive, expect, productNamed, resetShop, test } from "./test.js";
+
+test.describe.configure({ mode: "serial" }); // one shopper, one story: each step builds on the last
+test.beforeAll(async ({ request }) => resetShop(request));
+
+const line = (page, name) => page.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Remove ${name}`, exact: true }) });
+const sum = (page, label) => page.locator("dl > div").filter({ hasText: label }).locator("dd");
+const bottom = (page) => page.locator(".buy-bar > button.btn-wine");
+
+async function fillDelivery(page, phone) {
+  await expect(page.getByLabel("Full name")).toHaveValue("Alice"); // the saved profile has arrived
+  await page.getByLabel("Mobile number").fill(phone);
+  await page.getByLabel("Delivery address").fill("House 1, Road 2, Dhaka");
+}
+
+test("adds a single item from its home card and View cart keeps the page alive", async ({ page }) => {
+  await page.goto("/");
+  await alive(page);
+  const card = page.locator("article").filter({ hasText: "Alcohol Ink" }).first();
+  await expect(card.getByRole("link", { name: "Choose" })).toBeVisible();
+  await expect(card.getByRole("button", { name: /to cart/ })).toHaveCount(0); // several options: nothing is added blind
+  await page.getByRole("button", { name: "Add UV Resin to cart" }).click();
+  await page.getByRole("button", { name: "View cart" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/cart$/);
+  await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
+  await expect(line(page, "UV Resin")).toContainText("৳428"); // 450 less 5% is 427.5: whole taka
+  await alive(page);
+});
+
+test("searches an option and chooses several with one control each", async ({ page }) => {
+  await page.goto("/products");
+  await page.getByRole("searchbox", { name: "Search products" }).fill("blue");
+  await expect(page.getByText("1 of 4 options match")).toBeVisible();
+  await page.getByRole("link", { name: "Alcohol Ink", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Alcohol Ink Blue" })).toBeVisible();
+  await alive(page);
+
+  // tapping a photo only shows it
+  await page.getByRole("button", { name: "See Red full screen" }).click();
+  const preview = page.getByRole("dialog", { name: "Photos" });
+  await expect(preview.getByRole("img", { name: "Red" }).first()).toBeVisible();
+  await preview.getByRole("button", { name: "Done" }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(bottom(page)).toHaveText("Nothing chosen yet");
+  await expect(bottom(page)).toBeDisabled();
+
+  await expect(page.getByRole("button", { name: "Pink is sold out" })).toBeDisabled();
+  await page.getByRole("button", { name: "Add Red", exact: true }).click();
+  const red = page.getByRole("group", { name: "Quantity of Red" });
+  await red.getByRole("button", { name: "More" }).click();
+  await expect(red).toContainText("2");
+  await expect(page.getByRole("button", { name: "Add Red", exact: true })).toHaveCount(0); // the button became the stepper
+
+  // keyboard: Add turns into a stepper and keeps the focus, up to the stock and back to Add
+  await page.getByRole("button", { name: "Add Blue", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  const blue = page.getByRole("group", { name: "Quantity of Blue" });
+  await expect(blue.getByRole("button", { name: "More" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(blue).toContainText("3");
+  await expect(blue.getByRole("button", { name: "More" })).toBeDisabled(); // only 3 in stock
+  await blue.getByRole("button", { name: "Less" }).click();
+  await blue.getByRole("button", { name: "Less" }).click();
+  await blue.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByRole("button", { name: "Add Blue", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add Blue", exact: true }).click();
+
+  for (const button of await red.getByRole("button").all()) {
+    const box = await button.boundingBox();
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  await expect(page.getByRole("group", { name: /^Quantity of Red/ })).toHaveCount(1); // no second list of the same thing
+
+  await expect(bottom(page)).toHaveText("Add 3 to cart · ৳231"); // 3 x 77 (85 less 10% is 76.5)
+  await bottom(page).click();
+  await expect(page.getByText("3 items added")).toBeVisible();
+  await page.getByRole("button", { name: "View cart" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/cart$/);
+  await expect(line(page, "Alcohol Ink Red")).toContainText("৳154");
+});
+
+test("size buttons filter the photos and keep what was chosen in each", async ({ page, request }) => {
+  await page.goto(`/products/${(await productNamed(request, "Art Resin Clear 500g"))._id}`);
+  const sizes = page.getByRole("group", { name: "Size or group" });
+  await expect(page.getByRole("button", { name: "Add Clear", exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: "Add Clear", exact: true }).click();
+  await sizes.getByRole("button", { name: "1kg" }).click();
+  await page.getByRole("button", { name: "Add Clear", exact: true }).click();
+  await expect(sizes.getByRole("button", { name: "500g (1 chosen)" })).toBeVisible();
+  await expect(bottom(page)).toHaveText("Add 2 to cart · ৳1,900");
+});
+
+test("changes the cart, refuses a bad phone and orders inside Dhaka", async ({ page }) => {
+  await page.goto("/dashboard/cart");
+  await expect(sum(page, "Items")).toHaveText("৳659"); // 428 + 154 + 77
+  await line(page, "Alcohol Ink Red").getByRole("button", { name: "More" }).click();
+  await expect(line(page, "Alcohol Ink Red")).toContainText("৳231");
+  await expect(sum(page, "Items")).toHaveText("৳736");
+  await page.getByRole("button", { name: "Remove UV Resin", exact: true }).click();
+  await expect(line(page, "UV Resin")).toHaveCount(0);
+  await expect(sum(page, "Items")).toHaveText("৳308");
+
+  await fillDelivery(page, "12345");
+  await expect(sum(page, "Delivery")).toHaveText("৳80");
+  await expect(sum(page, "Total")).toHaveText("৳388");
+  await page.getByText("Outside Dhaka").click();
+  await expect(sum(page, "Total")).toHaveText("৳458");
+  await page.getByText("Inside Dhaka").click();
+  await page.getByRole("button", { name: "Place order" }).click();
+  await expect(page.getByRole("alert")).toContainText("Bangladeshi mobile number");
+  await expect(page).toHaveURL(/\/dashboard\/cart$/);
+
+  await page.getByLabel("Mobile number").fill("01712-345678");
+  await page.getByRole("button", { name: "Place order" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/purchase$/);
+  await expect(page.getByText("Your order is placed")).toBeVisible();
+  const order = page.locator("article").first();
+  await expect(order).toContainText("Alcohol Ink Red");
+  await expect(order.locator("dl > div").filter({ hasText: "Delivery" })).toContainText("৳80");
+  await expect(order.locator("dl > div").filter({ hasText: "Total" })).toContainText("৳388");
+});
+
+test("buys now outside Dhaka and the stock goes down", async ({ page, request }) => {
+  const resin = await productNamed(request, "UV Resin");
+  await page.goto(`/products/${resin._id}`);
+  await page.getByRole("group", { name: "Quantity", exact: true }).getByRole("button", { name: "More" }).click();
+  await expect(bottom(page)).toHaveText("Add 2 to cart · ৳856");
+  await page.getByRole("button", { name: "Buy now" }).click();
+  const checkout = page.getByRole("dialog", { name: "Checkout" });
+  await fillDelivery(page, "+8801712345678");
+  await checkout.getByText("Outside Dhaka").click();
+  await expect(sum(page, "Items")).toHaveText("৳856");
+  await expect(sum(page, "Delivery")).toHaveText("৳150");
+  await expect(sum(page, "Total")).toHaveText("৳1,006");
+  await checkout.getByRole("button", { name: "Place order" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/purchase$/);
+  await expect(page.locator("article")).toHaveCount(2);
+  await expect(page.locator("article").filter({ hasText: "UV Resin" })).toContainText("৳1,006");
+
+  const stock = async (name) => (await productNamed(request, name)).quantity;
+  expect([await stock("Alcohol Ink Red"), await stock("Alcohol Ink Blue"), await stock("UV Resin")]).toEqual([2, 2, 8]);
+
+  await page.goto(`/products/${(await productNamed(request, "Alcohol Ink Red"))._id}`);
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "See Red full screen" }) })).toContainText("2 left");
+});
+
+test.describe("signed out", () => {
+  test.use({ as: "" });
+  test("is asked to sign in before anything goes in the cart", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Add Gold Leaf to cart" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+});

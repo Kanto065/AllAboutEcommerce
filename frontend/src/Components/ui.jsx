@@ -1,5 +1,6 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { IoMdAdd, IoMdRemove } from "react-icons/io";
+import { IoMdAdd, IoMdRemove, IoMdTrash } from "react-icons/io";
 import BrandMark from "./BrandMark";
 import { finalPrice, money } from "../money";
 
@@ -9,7 +10,8 @@ export function PageHead({ title, sub, children }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="section-title">{title}</h1>
+        {/* phones show the title in the app header */}
+        <h1 className="section-title max-lg:sr-only">{title}</h1>
         {sub && <p className="text-ink/60">{sub}</p>}
       </div>
       {children}
@@ -34,13 +36,33 @@ export const Spinner = () => (
   </div>
 );
 
-export function Stepper({ value, min = 0, max = 99, onChange, label = "Quantity" }) {
-  const btn = "grid h-11 w-11 place-items-center rounded-full text-lg hover:bg-white disabled:opacity-30";
+export function Stepper({ value, min = 0, max = 99, onChange, label = "Quantity", className = "" }) {
+  const btn = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg hover:bg-white disabled:opacity-30";
+  const removes = min === 0 && value === 1; // one more "less" takes the item away, so say so
   return (
-    <div className="inline-flex items-center rounded-full bg-mist" role="group" aria-label={label}>
-      <button type="button" className={btn} aria-label="Less" disabled={value <= min} onClick={() => onChange(value - 1)}><IoMdRemove /></button>
-      <span className="w-8 text-center font-bold tabular-nums" aria-live="polite">{value}</span>
-      <button type="button" className={btn} aria-label="More" disabled={value >= max} onClick={() => onChange(value + 1)}><IoMdAdd /></button>
+    <div className={`inline-flex items-center rounded-full bg-mist ${className}`} role="group" aria-label={label}>
+      <button type="button" className={btn} aria-label={removes ? "Remove" : "Less"} disabled={value <= min} onClick={() => onChange(value - 1)}>{removes ? <IoMdTrash /> : <IoMdRemove />}</button>
+      <span className="w-8 min-w-6 flex-1 text-center font-bold tabular-nums" aria-live="polite">{value}</span>
+      <button type="button" className={btn} data-more aria-label="More" disabled={value >= max} onClick={() => onChange(value + 1)}><IoMdAdd /></button>
+    </div>
+  );
+}
+
+// The one quantity control of an option: "Add" until it is chosen, then a stepper in the same place.
+export function AddStepper({ value, max, onChange, label }) {
+  const box = useRef(null);
+  const used = useRef(false);
+  const change = (n) => { used.current = true; onChange(n); };
+  // the pressed button disappears or turns off at the limits: keep keyboard users on this control
+  useEffect(() => {
+    if (used.current && (!document.activeElement || document.activeElement === document.body || document.activeElement.disabled))
+      (box.current.querySelector("[data-more]:enabled") || box.current.querySelector("button:enabled"))?.focus();
+    used.current = false;
+  }, [value]);
+  return (
+    <div ref={box}>
+      {value > 0 ? <Stepper value={value} max={max} onChange={change} label={`Quantity of ${label}`} className="w-full justify-between" />
+        : <button type="button" disabled={max < 1} onClick={() => change(1)} aria-label={max < 1 ? `${label} is sold out` : `Add ${label}`} className="btn-line w-full px-2 text-sm">{max < 1 ? "Sold out" : "Add"}</button>}
     </div>
   );
 }

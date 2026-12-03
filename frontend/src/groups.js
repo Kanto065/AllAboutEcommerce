@@ -59,3 +59,19 @@ export function productCards(products, match) {
     }];
   });
 }
+
+// A "size or group" is a second choice, e.g. 100g and 200g of each colour. The saved name carries it
+// ("Red 200g"), so carts and orders show it; the product page lists it once as a button instead.
+export const sizeOf = (p) => String(p?.variantAttributes?.group || "").trim();
+
+export function withoutSize(name, size) {
+  const full = String(name || "").trim();
+  if (!size || !full.toLowerCase().endsWith(size.toLowerCase())) return full;
+  const head = full.slice(0, -size.length);
+  return (/[\s(,-]$/.test(head) && head.replace(/[\s(,-]+$/, "")) || full;
+}
+
+export function withSize(label, size) {
+  const escaped = size.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return !size || new RegExp(`(^|[\\s(,-])${escaped}($|[\\s),-])`, "i").test(label) ? label : `${label} ${size}`;
+}

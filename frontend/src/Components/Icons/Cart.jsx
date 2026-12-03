@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { IoMdAdd } from "react-icons/io";
 import { useLocation, useNavigate } from "react-router-dom";
 import useAuth from "../../Hooks/useAuth";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import useCart from "../../Hooks/useCart";
 import { addedToCart, failed } from "../notify";
 
-export default function Cart({ id }) {
+export default function Cart({ id, name }) {
   const { user } = useAuth();
   const axiosPublic = useAxiosPublic();
   const [, refetch] = useCart();
@@ -29,8 +28,6 @@ export default function Cart({ id }) {
   };
 
   return (
-    <button type="button" onClick={add} disabled={busy} aria-label="Add to cart" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wine text-2xl text-white transition hover:bg-wine-dark active:scale-90 disabled:opacity-50">
-      <IoMdAdd />
-    </button>
+    <button type="button" onClick={add} disabled={busy} aria-label={`Add ${name} to cart`} className="btn-wine shrink-0 px-4 text-sm">Add</button>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import toast from "react-hot-toast";
 import { IoSearch } from "react-icons/io5";
@@ -13,8 +14,13 @@ const NEXT = { pending: ["confirmed", "Confirm order"], confirmed: ["on the way"
 
 export default function OrderList({ title, orders, refetch, statuses }) {
   const axiosPublic = useAxiosPublic();
-  const [status, setStatus] = useState("");
-  const [q, setQ] = useState("");
+  // the filter lives in the address, so the dashboard and the search can open a filtered list
+  const [params, setParams] = useSearchParams();
+  const status = params.get("status") || "";
+  const q = params.get("q") || "";
+  const filter = (key, value) => setParams((p) => { value ? p.set(key, value) : p.delete(key); return p; }, { replace: true });
+  const setStatus = (v) => filter("status", v);
+  const setQ = (v) => filter("q", v);
   const [limit, setLimit] = useState(10);
   const [busy, setBusy] = useState("");
 

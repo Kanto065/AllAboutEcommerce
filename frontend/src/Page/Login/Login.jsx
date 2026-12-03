@@ -24,6 +24,13 @@ const Login = () => {
   }, [State, setUserLocation]);
 
   
+  // back to where they were headed; otherwise a manager goes to the dashboard and a shopper to the shop
+  const arrive = async (email) => {
+    if (State?.from) return navigate(State.from);
+    const me = await axiosPublic.get(`/Users/${email}`).catch(() => null);
+    navigate(me?.data?.role === "admin" ? "/dashboard/Admin" : "/");
+  };
+
   const onSubmit = async (data) => {
     setLoader(true);
     const email = data.email.toLowerCase();
@@ -38,12 +45,7 @@ const Login = () => {
       const response = await axiosPublic.post("/users", DatabaseUser);
       if (response.data.insertedId || response?.status) {
         toast.success("Login Successfully!");
-        // Navigate to the intended location or default home page
-        if (State) {
-          navigate(State?.from);
-        } else {
-          navigate("/");
-        }
+        await arrive(email);
       }
     } catch (error) {
       toast.error(error.message);
@@ -65,12 +67,7 @@ const Login = () => {
       const response = await axiosPublic.post("/users", User);
       if (response.data.insertedId || response?.status) {
         toast.success("Login Successfully!");
-        // Navigate to the intended location or default home page
-        if (State) {
-          navigate(State?.from);
-        } else {
-          navigate("/");
-        }
+        await arrive(email);
       }
     } catch (error) {
       toast.error(`An error occurred: ${error.message || "Unable to login with Google."}`);
@@ -89,11 +86,7 @@ const Login = () => {
       const response = await axiosPublic.post("/users", User);
       if (response.data.insertedId || response?.status) {
         toast.success("Login Successfully!");
-        if (State) {
-          navigate(State?.from);
-        } else {
-          navigate("/");
-        }
+        await arrive(email);
       }
     } catch (error) {
       toast.error(`An error occurred: ${error.message || "Unable to login with Facebook."}`);

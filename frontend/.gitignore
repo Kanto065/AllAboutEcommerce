@@ -21,3 +21,7 @@ dist.zip
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright output
+test-results
+playwright-report

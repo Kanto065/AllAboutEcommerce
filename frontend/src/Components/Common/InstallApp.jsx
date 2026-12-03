@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { MdInstallMobile } from "react-icons/md";
 import { IoIosClose } from "react-icons/io";
 
@@ -45,13 +46,13 @@ function useInstall() {
   return { install, steps: help && !prompt ? howTo() : "" };
 }
 
-export default function InstallApp({ className = "" }) {
+export default function InstallApp({ className = "", buttonClass = "btn-wine w-full" }) {
   const { install, steps } = useInstall();
   if (installed()) return null;
   return (
     <div className={className}>
-      <button type="button" onClick={install} className="btn-wine w-full">
-        <MdInstallMobile /> Install the app
+      <button type="button" onClick={install} className={buttonClass}>
+        <MdInstallMobile className="shrink-0 text-xl" /> Install the app
       </button>
       {steps && <p role="status" className="mt-2 rounded-xl bg-mist p-3 text-sm text-ink">{steps}</p>}
     </div>
@@ -62,7 +63,9 @@ export default function InstallApp({ className = "" }) {
 export function FloatingInstall() {
   const { install, steps } = useInstall();
   const [closed, setClosed] = useState(() => sessionStorage.getItem("install-closed") === "1");
-  if (closed || installed()) return null;
+  const { pathname } = useLocation(); // the account page has its own install row
+  // not on the shop and product pages either: there it would sit on the filter button and the photo strip
+  if (closed || installed() || pathname === "/dashboard" || pathname.startsWith("/products")) return null;
   const close = () => {
     sessionStorage.setItem("install-closed", "1");
     setClosed(true);

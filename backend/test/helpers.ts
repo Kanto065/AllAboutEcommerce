@@ -1,6 +1,7 @@
 // Starts a throwaway PostgreSQL (or uses TEST_DATABASE_URL) and the real app on a random port.
 // Sign-in is faked: the token IS the email address.
 import { mkdtempSync, rmSync } from "node:fs";
+import { once } from "node:events";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -42,7 +43,8 @@ export async function start() {
   const storage = await import("../src/storage.js");
   const { createApp } = await import("../src/app.js");
   await db.init();
-  const server = createApp(async (token) => (token.includes("@") ? { email: token.toLowerCase(), uid: token } : null)).listen(0);
+  const server = createApp(async (token) => (token.includes("@") ? { email: token.toLowerCase(), uid: token } : null)).listen(0, "127.0.0.1");
+  await once(server, "listening");
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   async function call(method: string, url: string, as?: string, body?: unknown) {
@@ -71,12 +73,13 @@ export async function start() {
   const stockOf = async (id: string) => (await db.findById("products", id))!.quantity;
 
   async function stop() {
+`);
     server.close();
     await db.pool.end();
     await stopDatabase();
   }
 
-  return { db, storage, call, reset, addProduct, stockOf, stop };
+  return { base, db, storage, call, reset, addProduct, stockOf, stop };
 }
 export type Ctx = Awaited<ReturnType<typeof start>>;
 

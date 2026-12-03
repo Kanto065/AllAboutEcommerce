@@ -2,9 +2,9 @@ import { thumb } from "../../img";
 import { useEffect, useState, useMemo } from "react";
 import { CgProfile } from "react-icons/cg";
 import { FaHome } from "react-icons/fa";
-import { IoIosClose, IoMdAdd, IoMdRemove } from "react-icons/io";
+import { IoIosArrowBack, IoIosClose, IoMdAdd, IoMdRemove } from "react-icons/io";
 import { IoSearch } from "react-icons/io5";
-import { MdInventory2, MdListAlt, MdLocalShipping, MdMenu, MdOutlineFavoriteBorder, MdOutlineShoppingBag } from "react-icons/md";
+import { MdArrowBack, MdDashboard, MdInventory2, MdListAlt, MdLocalShipping, MdMenu, MdMoreHoriz, MdOutlineFavoriteBorder, MdOutlineShoppingBag } from "react-icons/md";
 import useAuth from "../../Hooks/useAuth";
 import useDatabaseUser from "../../Hooks/useDatabaseUser";
 import { Link, useLocation } from "react-router-dom";
@@ -17,6 +17,25 @@ import useCart from "../../Hooks/useCart";
 import usePurchased from "../../Hooks/usePurchased";
 import useAxiosPublic from "../../Hooks/useAxiosPublic";
 import useWish from "../../Hooks/useWish";
+import useManager, { A } from "../../Hooks/useManager";
+import ManagerMenu from "../Manager/ManagerMenu";
+import ManagerSearch from "../Manager/ManagerSearch";
+
+const PAGES = {
+  Admin: "Dashboard",
+  editprofile: "Edit profile", cart: "Your cart", purchase: "My orders", wishlist: "Wishlist",
+  "Admin/orders": "Orders", "Admin/allProducts": "Products", "Admin/allTopSells": "Featured", "Admin/allBanners": "Banners & notice",
+  "Admin/allmaincategories": "Main categories", "Admin/allcategories": "Categories", "Admin/allsubcategories": "Sub categories", "Admin/allusers": "Users",
+};
+
+/** Title and back target of an account sub page, or null for the account page itself. */
+function pageHeader(path) {
+  const rest = path.slice("/dashboard/".length).replace(/^Admin\/?$/i, "Admin");
+  if (!rest) return null;
+  if (PAGES[rest]) return { title: PAGES[rest], back: "/dashboard", to: "account" };
+  if (rest.startsWith("Admin/allProducts/")) return { title: rest.endsWith("/group/new") ? "New product" : "Edit product", back: "/dashboard/Admin/allProducts", to: "products" };
+  return { title: "Account", back: "/dashboard", to: "account" };
+}
 
 const Navbar = () => {
   const axiosPublic = useAxiosPublic();
@@ -63,28 +82,40 @@ const Navbar = () => {
   }, [subCategories, categoryName]);
 
   const onListing = pathname === "/products"; // that page has its own search and categories
-  const isAdmin = databaseUser?.role === "admin";
+  // phones: pages inside the account get an app-style header instead of the shop's
+  const account = pathname.startsWith("/dashboard");
+  const { admin, manager } = useManager();
+  const page = account && pageHeader(pathname.replace(/\/$/, ""));
+  const nested = manager && page?.to === "products"; // a screen inside a section: Back instead of the menu
   const closeSearch = () => { setSearch(false); setSearchText(""); };
   const closeMenu = () => setMenu(false);
 
-  const tabs = [
-    { to: "/", label: "Home", icon: <FaHome /> },
-    isAdmin
-      ? { to: "/dashboard/Admin/orders", label: "Orders", icon: <MdListAlt />, count: purchased?.length }
-      : { to: "/dashboard/purchase", label: "Orders", icon: <MdLocalShipping />, count: purchased?.length },
-    isAdmin
-      ? { to: "/dashboard/Admin/allProducts", label: "Products", icon: <MdInventory2 /> }
-      : { to: "/dashboard/cart", label: "Cart", icon: <MdOutlineShoppingBag />, count: cart?.length },
-    {
-      to: user ? "/dashboard" : "/login",
-      label: user ? "Profile" : "Sign in",
-      icon: databaseUser?.image ? <img src={databaseUser.image} alt="" className="h-6 w-6 rounded-full object-cover" /> : <CgProfile />,
-    },
-  ];
+  const profileTab = {
+    to: user ? "/dashboard" : "/login",
+    label: user ? "Profile" : "Sign in",
+    icon: databaseUser?.image ? <img src={databaseUser.image} alt="" className="h-6 w-6 rounded-full object-cover" /> : <CgProfile />,
+  };
+  const tabs = manager
+    ? [
+        { to: A, label: "Dashboard", icon: <MdDashboard /> },
+        { to: `${A}/orders`, label: "Orders", icon: <MdListAlt />, count: purchased?.length },
+        { to: `${A}/allProducts`, label: "Products", icon: <MdInventory2 /> },
+        { label: "More", icon: <MdMoreHoriz />, open: () => setMenu(true) },
+      ]
+    : [
+        { to: "/", label: "Home", icon: <FaHome /> },
+        { to: "/dashboard/purchase", label: "Orders", icon: <MdLocalShipping />, count: purchased?.length },
+        { to: "/dashboard/cart", label: "Cart", icon: <MdOutlineShoppingBag />, count: cart?.length },
+        profileTab,
+      ];
   const headerLinks = [
-    ...(isAdmin ? [] : [{ to: "/dashboard/wishlist", label: "Wishlist", icon: <MdOutlineFavoriteBorder />, count: wish?.length }]),
+    { to: "/dashboard/wishlist", label: "Wishlist", icon: <MdOutlineFavoriteBorder />, count: wish?.length },
     ...tabs.slice(1),
   ];
+
+  // the tab that holds the current page; other account pages belong to Profile
+  const inside = (to) => pathname === to || pathname.startsWith(`${to}/`);
+  const activeTab = tabs.slice(1, 3).find((t) => inside(t.to)) || (manager ? (pathname.replace(/\/$/, "") === A ? tabs[0] : tabs[3]) : account ? tabs[3] : tabs.find((t) => t.to === pathname));
 
   const badge = (n) =>
     n > 0 && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-wine px-1 text-[10px] font-bold leading-none text-white">{n}</span>;
@@ -93,7 +124,29 @@ const Navbar = () => {
   return (
     <>
       <header className="sticky top-0 z-[200] border-b border-ink/10 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="wrap flex h-16 items-center gap-2 md:h-20 md:gap-4">
+        {admin && !manager && (
+          <Link to={A} className="flex min-h-11 items-center justify-center gap-2 bg-ink px-4 text-sm font-bold text-white"><MdArrowBack aria-hidden="true" /> Back to manager</Link>
+        )}
+        {manager && (
+          <div className="wrap flex h-16 items-center gap-2">
+            {nested
+              ? <Link to={page.back} aria-label={`Back to ${page.to}`} className={`${iconBtn} lg:hidden`}><IoIosArrowBack /></Link>
+              : <button className={`${iconBtn} lg:hidden`} onClick={() => setMenu(true)} aria-label="Open menu"><MdMenu /></button>}
+            <Link to={A} aria-label="Manager dashboard" className="grid h-11 w-11 shrink-0 place-items-center"><img src="/icons/mark.png" alt="" className="h-10 w-10" /></Link>
+            <p className="min-w-0 flex-1 leading-tight">
+              <span className="block text-xs font-bold uppercase tracking-wide text-wine">Manager</span>
+              <span className="block truncate font-display text-lg font-bold">{page?.title || "Account"}</span>
+            </p>
+            <button className={iconBtn} onClick={() => setSearch(true)} aria-label="Search products and orders"><IoSearch /></button>
+          </div>
+        )}
+        {!manager && page && (
+          <div className="wrap flex h-14 items-center gap-1 lg:hidden">
+            <Link to={page.back} aria-label={`Back to ${page.to}`} className={`${iconBtn} -ml-2`}><IoIosArrowBack /></Link>
+            <p className="min-w-0 truncate font-display text-xl font-bold">{page.title}</p>
+          </div>
+        )}
+        {!manager && <div className={`wrap flex h-16 items-center gap-2 md:h-20 md:gap-4 ${page ? "max-lg:hidden" : ""}`}>
           <button className={iconBtn} onClick={() => setMenu(true)} aria-label="Open menu"><MdMenu /></button>
           <Link to="/" className="flex shrink-0 items-center gap-2 touch:min-h-11">
             <img src="/icons/mark.png" alt="" className="h-10 w-10 md:h-12 md:w-12" />
@@ -112,8 +165,8 @@ const Navbar = () => {
               </Link>
             ))}
           </nav>
-        </div>
-        <ul className={`no-bar wrap min-h-[42px] gap-2 overflow-x-auto pb-2 touch:min-h-[52px] ${onListing ? "hidden" : "flex"}`}>
+        </div>}
+        <ul className={`no-bar wrap min-h-[42px] gap-2 overflow-x-auto pb-2 touch:min-h-[52px] ${onListing || manager ? "hidden" : "flex"} ${account ? "max-lg:hidden" : ""}`}>
           {mainCategories?.map((c) => (
             <li key={c?._id} className="shrink-0">
               <Link to={`/products?maincategory=${c?._id}`} className="flex items-center rounded-full border border-ink/10 px-4 py-1.5 touch:min-h-11 text-sm font-semibold hover:border-wine hover:bg-wine-tint hover:text-wine">
@@ -124,7 +177,8 @@ const Navbar = () => {
         </ul>
       </header>
 
-      {search && (
+      {search && manager && <ManagerSearch onClose={closeSearch} />}
+      {search && !manager && (
         <Dialog label="Search products" className="search-box" onClose={closeSearch}>
           <div className="flex max-h-[80dvh] flex-col p-4">
             <div className="flex gap-2">
@@ -144,7 +198,17 @@ const Navbar = () => {
         </Dialog>
       )}
 
-      {menu && (
+      {menu && manager && (
+        <Dialog label="Manager menu" className="drawer" onClose={closeMenu}>
+          <div className="flex items-center justify-between border-b border-ink/10 p-3">
+            <p className="font-display text-xl font-bold">Manager</p>
+            <button className={iconBtn} onClick={closeMenu} aria-label="Close menu"><IoIosClose className="text-4xl" /></button>
+          </div>
+          <nav aria-label="Manager menu" className="p-2"><ManagerMenu onNavigate={closeMenu} /></nav>
+        </Dialog>
+      )}
+
+      {menu && !manager && (
         <Dialog label="Categories" className="drawer" onClose={closeMenu}>
           <div className="flex items-center justify-between border-b border-ink/10 p-3">
             <p className="font-display text-xl font-bold">Categories</p>
@@ -202,13 +266,19 @@ const Navbar = () => {
       <nav aria-label="App" className="tab-bar fixed inset-x-0 bottom-0 z-[200] border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="grid grid-cols-4">
           {tabs.map((t) => {
-            const active = pathname === t.to;
+            const active = t === activeTab;
+            const look = `flex h-16 w-full flex-col items-center justify-center gap-0.5 text-xs font-semibold ${active ? "text-wine" : "text-ink/60"}`;
+            const face = (
+              <>
+                <span className={`relative grid h-7 w-14 place-items-center rounded-full text-2xl ${active ? "bg-wine-tint" : ""}`}><span className="relative">{t.icon}{badge(t.count)}</span></span>
+                {t.label}
+              </>
+            );
             return (
               <li key={t.label}>
-                <Link to={t.to} aria-current={active ? "page" : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${active ? "text-wine" : "text-ink/60"}`}>
-                  <span className={`relative grid h-7 w-14 place-items-center rounded-full text-2xl ${active ? "bg-wine-tint" : ""}`}><span className="relative">{t.icon}{badge(t.count)}</span></span>
-                  {t.label}
-                </Link>
+                {t.open
+                  ? <button type="button" onClick={t.open} aria-haspopup="dialog" className={look}>{face}</button>
+                  : <Link to={t.to} aria-current={active ? "page" : undefined} className={look}>{face}</Link>}
               </li>
             );
           })}

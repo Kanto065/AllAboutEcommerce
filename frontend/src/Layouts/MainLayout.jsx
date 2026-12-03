@@ -5,17 +5,19 @@ import Footer from "../Components/Common/Footer";
 import ScrollToTop from "../Hooks/ScrollToTop";
 import InAppBrowserRedirect from "../Components/Common/InAppBrowserRedirect";
 import { FloatingInstall } from "../Components/Common/InstallApp";
+import useManager from "../Hooks/useManager";
 
 export default function MainLayout() {
+    const { manager } = useManager();
     return (
         <div className="">
             <ScrollToTop />
             <Navbar />
-            <NoticeTicker />
+            {!manager && <NoticeTicker />}
             <Outlet />
-            <Footer />
+            {!manager && <Footer />}
             <InAppBrowserRedirect />
-            <FloatingInstall />
+            {!manager && <FloatingInstall />}
         </div>
     )
 }
