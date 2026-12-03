@@ -1,34 +1,34 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { MdMarkEmailRead } from "react-icons/md";
 import useAuth from "../../Hooks/useAuth";
-import AuthCard from "../../Components/AuthCard";
+import AuthCard, { EmailField, Problem, link, useAuthForm } from "../../Components/AuthCard";
 
 export default function ForgotPass() {
   const { forgotPassword } = useAuth();
-  const [message, setMessage] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await forgotPassword(new FormData(e.target).get("email"));
-      setMessage({ ok: true, text: "Check your inbox (and spam) for the reset link." });
-    } catch (error) {
-      setMessage({ ok: false, text: error.code === "auth/user-not-found" ? "No account uses this email." : error.message });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [sentTo, setSentTo] = useState("");
+  const { busy, error, onSubmit } = useAuthForm(async ({ email }) => {
+    await forgotPassword(email.trim());
+    setSentTo(email.trim());
+  });
 
   return (
-    <AuthCard title="Reset password" sub="We will email you a reset link.">
-      <form onSubmit={submit} className="space-y-4">
-        <label className="block"><span className="label">Email</span><input name="email" type="email" autoComplete="email" className="field" required /></label>
-        <button className="btn-wine w-full disabled:opacity-50" disabled={busy}>{busy ? "Sending..." : "Send reset link"}</button>
-        {message && <p role="alert" className={`text-center font-medium ${message.ok ? "text-emerald-700" : "text-red-600"}`}>{message.text}</p>}
-      </form>
-      <p className="text-center"><Link to="/login" className="font-semibold text-wine underline touch:inline-flex touch:min-h-11 touch:min-w-11 touch:items-center">Back to sign in</Link></p>
+    <AuthCard title="Reset password" sub="We email you a link to set a new one.">
+      {sentTo ? (
+        <div role="status" className="space-y-3 rounded-2xl bg-emerald-50 p-5 text-center">
+          <MdMarkEmailRead aria-hidden="true" className="mx-auto text-5xl text-emerald-700" />
+          <p className="font-display text-xl font-bold">Check your inbox</p>
+          <p className="break-words text-sm">The reset link went to <b>{sentTo}</b>. Look in spam too.</p>
+          <button type="button" className="btn-line w-full" onClick={() => setSentTo("")}>Use a different email</button>
+        </div>
+      ) : (
+        <form onSubmit={onSubmit} className="space-y-4">
+          <EmailField enterKeyHint="send" />
+          <Problem>{error}</Problem>
+          <button type="submit" className="btn-wine min-h-12 w-full text-lg" disabled={busy}>{busy ? "Sending..." : "Send reset link"}</button>
+        </form>
+      )}
+      <p className="text-center"><Link to="/login" className={link}>Back to sign in</Link></p>
     </AuthCard>
   );
 }

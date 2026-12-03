@@ -1,106 +1,82 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import useDatabaseUser from "../../Hooks/useDatabaseUser";
-import useAxiosPublic from "../../Hooks/useAxiosPublic";
+import { Helmet } from "react-helmet-async";
 import toast from "react-hot-toast";
-import { PageHead } from "../../Components/ui";
-import { api as axios } from "../../Hooks/useAxiosPublic";
+import { IoPersonCircle } from "react-icons/io5";
+import useDatabaseUser from "../../Hooks/useDatabaseUser";
+import useAxiosPublic, { uploadPhoto } from "../../Hooks/useAxiosPublic";
+import PhotoPick from "../../Components/PhotoPick";
+import { SaveBar, picked, useLeaveGuard } from "../../Components/forms";
+import { PageHead, Spinner } from "../../Components/ui";
 
-const EditProfile = () => { 
-    const [databaseUser, refetch] = useDatabaseUser();
-    const [name, setName] = useState(databaseUser?.name || '');
-    const [phone, setPhone] = useState(databaseUser?.phone || '');
-    const [location, setLocation] = useState(databaseUser?.location || '');
-    const [image, setImage] = useState(null);
-    const [loader, setLoader] = useState(false);
-    const axiosPublic = useAxiosPublic();
-    const navigate = useNavigate();
+export default function EditProfile() {
+  const [me, refetch] = useDatabaseUser();
+  if (!me?._id) return <Spinner />;
+  return <Form key={me._id} me={me} refetch={refetch} />;
+}
 
-    useEffect(() => {
-        setName(databaseUser?.name || '');
-        setPhone(databaseUser?.phone || '');
-        setLocation(databaseUser?.location || '');
-    }, [databaseUser]);
+function Form({ me, refetch }) {
+  const axiosPublic = useAxiosPublic();
+  const navigate = useNavigate();
+  const start = { name: me.name || "", phone: me.phone || "", location: me.location || "" };
+  const [form, setForm] = useState(start);
+  const [file, setFile] = useState(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const preview = useMemo(() => file && URL.createObjectURL(file), [file]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const dirty = Boolean(file) || JSON.stringify(form) !== JSON.stringify(start);
+  const leaving = useLeaveGuard(dirty);
+  const typed = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-    const handleImageChange = (event) => {
-        setImage(event.target.files[0]);
-    };
+  const save = async (e) => {
+    e.preventDefault();
+    const phone = form.phone.replace(/[\s-]/g, "");
+    const bad = !form.name.trim() ? "Write your name."
+      : !/^(\+?88)?01\d{9}$/.test(phone) ? "Enter a Bangladeshi mobile number, like 01712345678."
+      : !form.location.trim() ? "Write your delivery address." : "";
+    setError(bad);
+    if (bad) return;
+    setSaving(true);
+    try {
+      const image = file ? await uploadPhoto(axiosPublic, file) : me.image;
+      const res = await axiosPublic.patch(`/users/${me._id}`, { ...form, phone, image });
+      if (!res.data?.modifiedCount) return setError("Your profile was not saved.");
+      leaving.current = true;
+      await refetch();
+      toast.success("Profile saved");
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.response?.data?.error || "Your profile was not saved.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    const uploadImage = async (file) => {
-        const formData = new FormData();
-        formData.append('file', file);
-
-        try {
-            const response = await axios.post("/upload", formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
-            });
-            return response.data.url;
-        } catch (error) {
-            throw new Error('File upload failed');
-        }
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoader(true);
-
-        try {
-            let imageUrl = databaseUser?.image;
-
-            // Upload new image if selected
-            if (image) {
-                imageUrl = await uploadImage(image);
-            }
-
-            // Prepare updated user data
-            const updatedUser = {
-                name,
-                phone,
-                location,
-                image: imageUrl,
-            };
-
-            // Update the user profile
-            const response = await axiosPublic.patch(`/users/${databaseUser?._id}`, updatedUser);
-
-            if (response?.data?.modifiedCount > 0) {
-                toast.success('Profile Updated Successfully');
-                refetch();
-                navigate('/dashboard');
-            } else {
-                toast.error('Failed to update profile');
-            }
-        } catch (error) {
-            console.error('Error updating profile:', error);
-            toast.error('Failed to update profile');
-        } finally {
-            setLoader(false);
-        }
-    };
-
-    const text = [["Name", name, setName, "name", "text"], ["Mobile number", phone, setPhone, "tel", "tel"], ["Delivery address", location, setLocation, "street-address", "text"]];
-
-    return (
-        <>
-            <PageHead title="Edit profile" sub="We use these to fill in checkout for you." />
-            <form onSubmit={handleSubmit} className="card max-w-xl space-y-4 p-5">
-                {text.map(([label, value, set, auto, type]) => (
-                    <label key={label} className="block"><span className="label">{label}</span>
-                        <input type={type} autoComplete={auto} value={value} onChange={(e) => set(e.target.value)} className="field" required />
-                    </label>
-                ))}
-                <label className="block"><span className="label">Profile photo</span>
-                    <input type="file" accept="image/*" onChange={handleImageChange} className="field py-2 text-sm" />
-                </label>
-                <div className="flex gap-2">
-                    <button type="submit" className="btn-wine disabled:opacity-50" disabled={loader}>{loader ? "Saving..." : "Save changes"}</button>
-                    <button type="button" className="btn-line" onClick={() => navigate("/dashboard")}>Cancel</button>
-                </div>
-            </form>
-        </>
-    );
-};
-
-export default EditProfile;
+  const photo = preview || me.image;
+  return (
+    <form onSubmit={save} noValidate className="max-w-2xl space-y-4">
+      <Helmet><title>All About Craft BD | Edit profile</title></Helmet>
+      <PageHead title="Edit profile" sub="Checkout fills these in for you." />
+      <section aria-label="Photo" className="card flex items-center gap-4 p-4">
+        {photo ? <img src={photo} alt="Your photo" className="h-24 w-24 shrink-0 rounded-full object-cover" /> : <IoPersonCircle aria-hidden="true" className="h-24 w-24 shrink-0 text-ink/25" />}
+        <div className="grid min-w-0 flex-1 gap-2">
+          <PhotoPick multiple={false} onChange={(e) => setFile(picked(e)[0] || null)}>{photo ? "Change photo" : "Choose a photo"}</PhotoPick>
+        </div>
+      </section>
+      <section aria-label="Details" className="card space-y-4 p-4">
+        <label className="block"><span className="label">Name</span>
+          <input className="field min-h-12" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={form.name} onChange={typed("name")} />
+        </label>
+        <label className="block"><span className="label">Mobile number</span>
+          <input className="field min-h-12" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="01XXXXXXXXX" value={form.phone} onChange={typed("phone")} />
+        </label>
+        <label className="block"><span className="label">Delivery address</span>
+          <textarea className="field py-2" rows={3} autoComplete="street-address" placeholder="House, road, area, district" value={form.location} onChange={typed("location")} />
+        </label>
+        <p className="text-sm text-ink/60">Signed in as <b className="break-all">{me.email}</b></p>
+      </section>
+      <SaveBar status={dirty ? "Not saved yet" : "No changes"} error={error} saving={saving} disabled={!dirty} />
+    </form>
+  );
+}

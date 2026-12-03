@@ -33,7 +33,7 @@ function pageHeader(path) {
   const rest = path.slice("/dashboard/".length).replace(/^Admin\/?$/i, "Admin");
   if (!rest) return null;
   if (PAGES[rest]) return { title: PAGES[rest], back: "/dashboard", to: "account" };
-  if (rest.startsWith("Admin/allProducts/")) return { title: rest.endsWith("/group/new") ? "New product" : "Edit product", back: "/dashboard/Admin/allProducts", to: "products" };
+  if (rest.startsWith("Admin/allProducts/")) return { title: rest.endsWith("/new") ? "New product" : "Edit product", back: "/dashboard/Admin/allProducts", to: "products" };
   return { title: "Account", back: "/dashboard", to: "account" };
 }
 

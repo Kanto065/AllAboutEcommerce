@@ -61,7 +61,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .admin input:not([type="checkbox"]):not([type="radio"]):not([type="search"]),
 .admin select,
 .admin textarea { @apply min-h-11 rounded-xl border border-ink/15 bg-white px-3 text-base; }
-.admin input[type="file"] { @apply py-2 text-sm; }
 .admin h1, .admin h2, .admin h3 { @apply font-display; }
 .admin button { @apply min-h-11; }
 /* the rich text editor brings its own compact toolbar */
@@ -84,6 +83,8 @@ html:has(dialog[open]) { overflow: hidden; }
   /* the floating app button sits above the tab bar, and above the buy bar on product pages */
   .install-fab { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
   body:has(.buy-bar) .install-fab { bottom: calc(9.5rem + env(safe-area-inset-bottom)); }
+  /* nothing floats over a checkout bar, a save bar or a sign-in form */
+  body:has(.cart-bar, .save-bar, .auth) .install-fab { display: none; }
   /* the product page has a buy bar above the tab bar: leave room under the footer for both */
   body:has(.buy-bar) footer { padding-bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
 }

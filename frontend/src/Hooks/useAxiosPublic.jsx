@@ -16,4 +16,11 @@ api.interceptors.request.use(async (config) => {
 
 const useAxiosPublic = () => api;
 
+/** Sends one photo to the shop and answers its address. */
+export async function uploadPhoto(client, file) {
+    const body = new FormData();
+    body.append("file", file);
+    return (await client.post("/upload", body)).data.url;
+}
+
 export default useAxiosPublic;

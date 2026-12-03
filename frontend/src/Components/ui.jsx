@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { IoMdAdd, IoMdRemove, IoMdTrash } from "react-icons/io";
+import { IoImageOutline } from "react-icons/io5";
 import BrandMark from "./BrandMark";
+import { thumb } from "../img";
 import { finalPrice, money } from "../money";
 
 export { finalPrice, money };
@@ -29,6 +31,11 @@ export function Empty({ icon, title, text, to = "/products", action = "Browse pr
     </div>
   );
 }
+
+/** A small product or category photo; a quiet placeholder when there is none (broken files are handled in main.jsx). */
+export const Photo = ({ src, alt = "", className = "h-14 w-14 rounded-xl" }) =>
+  src ? <img src={thumb(src)} alt={alt} loading="lazy" className={`shrink-0 bg-mist object-cover ${className}`} />
+    : <span role={alt ? "img" : undefined} aria-label={alt || undefined} className={`grid shrink-0 place-items-center bg-mist text-2xl text-ink/30 ${className}`}><IoImageOutline aria-hidden="true" /></span>;
 
 export const Spinner = () => (
   <div className="grid min-h-[50svh] place-items-center" role="status" aria-label="Loading">

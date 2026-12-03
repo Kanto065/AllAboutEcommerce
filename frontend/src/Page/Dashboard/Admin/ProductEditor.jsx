@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useQueryClient } from "@tanstack/react-query";
 import JoditEditor from "jodit-react";
 import toast from "react-hot-toast";
-import { IoMdAdd, IoMdClose, IoMdRemove } from "react-icons/io";
+import { IoMdAdd } from "react-icons/io";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
 import useAllProducts from "../../../Hooks/useAllProducts";
-import useMainCategories from "../../../Hooks/useMainCategories";
-import useCategories from "../../../Hooks/useCategories";
-import useSubCategories from "../../../Hooks/useSubCategories";
 import Dialog, { ask } from "../../../Components/Dialog";
 import PhotoPick from "../../../Components/PhotoPick";
-import { failed } from "../../../Components/notify";
+import { PickerSheet } from "../../../Components/Picker";
+import { CategoryFields, Num, Photos, SaveBar, StockField, enterBlurs, picked, useLeaveGuard, useUpload } from "../../../Components/forms";
 import { Chip, Empty, PageHead, Spinner, finalPrice, money } from "../../../Components/ui";
 import { thumb } from "../../../img";
 import { movedRow, newRow, nameOf, rebase, rowProblem, savedRow, saveRequest, sharedFrom } from "../../../groupDraft";
@@ -64,60 +62,21 @@ function Editor({ groupId, start }) {
   });
   const [filter, setFilter] = useState("");
   const [find, setFind] = useState("");
-  const [uploading, setUploading] = useState(0);
+  const [uploading, upload] = useUpload();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [tried, setTried] = useState(false);
   const [photosOf, setPhotosOf] = useState(null); // row key
   const [moving, setMoving] = useState(false);
-  const leaving = useRef(false);
 
   const request = saveRequest(groupId, shared, rows);
   const dirty = uploading > 0 || request.options.length > 0 || request.remove.length > 0 || JSON.stringify(shared) !== JSON.stringify(start.shared);
 
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname);
-  const asking = useRef(false);
-  useEffect(() => {
-    if (blocker.state !== "blocked" || asking.current) return;
-    asking.current = true;
-    // a moment's wait: after the phone's Back button the router is still putting this page back
-    setTimeout(async () => {
-      const leave = await ask({ title: "Leave without saving?", text: "Your changes to this product will be lost.", ok: "Leave", cancel: "Keep editing", danger: true });
-      asking.current = false;
-      leave ? blocker.proceed() : blocker.reset();
-    }, 100);
-  }, [blocker]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  const leaving = useLeaveGuard(dirty, "Your changes to this product will be lost.");
 
   const info = (key, value) => setShared((s) => ({ ...s, [key]: value }));
   const patch = (key, change) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...(typeof change === "function" ? change(r) : change) } : r)));
 
-  // one upload at a time keeps a phone's connection and memory calm
-  const upload = async (files, done) => {
-    setUploading((n) => n + files.length);
-    for (const file of files) {
-      try {
-        const body = new FormData();
-        body.append("file", file);
-        const { data } = await axiosPublic.post("/upload", body);
-        done(data.url, file);
-      } catch (err) {
-        failed(err, `Could not upload ${file.name}.`);
-      } finally {
-        setUploading((n) => n - 1);
-      }
-    }
-  };
-  const picked = (e) => {
-    const files = [...e.target.files];
-    e.target.value = "";
-    return files;
-  };
   const defaultsNow = useRef(defaults);
   defaultsNow.current = defaults;
   const showAll = () => { setFilter(""); setFind(""); };
@@ -198,8 +157,7 @@ function Editor({ groupId, start }) {
 
   return (
     <form onSubmit={save} noValidate className="mx-auto max-w-3xl space-y-4"
-      // the keyboard's Go key closes the keyboard; only the Save button saves
-      onKeyDown={(e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } }}>
+      onKeyDown={enterBlurs}>
       <Helmet><title>{`All About Craft BD | ${groupId ? "Edit product" : "New product"}`}</title></Helmet>
       <PageHead title={groupId ? "Edit product" : "New product with options"} sub={`${live.length} ${live.length === 1 ? "option" : "options"}, ${total} in stock`}>
         <Link to={LIST} className="btn-line">All products</Link>
@@ -209,7 +167,7 @@ function Editor({ groupId, start }) {
         <label className="block"><span className="label">Product name</span>
           <input className="field w-full" value={shared.productGroupName} onChange={(e) => info("productGroupName", e.target.value)} placeholder="e.g. Alcohol Ink" />
         </label>
-        <Categories shared={shared} setShared={setShared} />
+        <CategoryFields value={shared} onChange={(change) => setShared((s) => ({ ...s, ...change }))} />
         <label className="block"><span className="label">Description</span>
           <textarea className="field w-full py-2" rows={3} value={shared.description} onChange={(e) => info("description", e.target.value)} />
         </label>
@@ -267,15 +225,8 @@ function Editor({ groupId, start }) {
         {!shown.length && <p className="card p-6 text-center text-ink/60">{rows.length ? "No option matches." : "No options yet. Add photos to start."}</p>}
       </section>
 
-      <div className="buy-bar save-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[150] space-y-2 rounded-2xl bg-white p-3 shadow-card ring-1 ring-ink/10 lg:bottom-3">
-        {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
-        <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm text-ink/60" aria-live="polite">
-            {uploading > 0 ? `Uploading ${uploading} ${uploading === 1 ? "photo" : "photos"}` : changed ? `${changed} ${changed === 1 ? "option" : "options"} changed` : dirty ? "Product details changed" : "No changes"}
-          </p>
-          <button type="submit" className="btn-wine min-w-32" disabled={saving || uploading > 0 || !dirty}>{saving ? "Saving" : "Save"}</button>
-        </div>
-      </div>
+      <SaveBar error={error} saving={saving} disabled={uploading > 0 || !dirty}
+        status={uploading > 0 ? `Uploading ${uploading} ${uploading === 1 ? "photo" : "photos"}` : changed ? `${changed} ${changed === 1 ? "option" : "options"} changed` : dirty ? "Product details changed" : "No changes"} />
 
       {photoRow && (
         <Dialog title={nameOf(photoRow) || "New option"} onClose={() => setPhotosOf(null)}>
@@ -290,19 +241,9 @@ function Editor({ groupId, start }) {
   );
 }
 
-function Num({ label, value, onChange, mode = "numeric" }) {
-  return (
-    <label className="block min-w-0"><span className="label">{label}</span>
-      <input className="field w-full" type="number" inputMode={mode} min="0" step="1" value={value} onChange={(e) => onChange(e.target.value)} onWheel={(e) => e.target.blur()} />
-    </label>
-  );
-}
-
 function Row({ row, problem, patch, onCopy, onRemove, onPhotos }) {
   const name = nameOf(row) || "new option";
   const set = (field) => (value) => patch(row.key, { [field]: value, note: "" });
-  const qty = Number(row.quantity) || 0;
-  const step = "grid h-14 w-14 shrink-0 select-none place-items-center rounded-full bg-white text-2xl shadow-card active:scale-90 disabled:opacity-30";
 
   if (row.removed) {
     return (
@@ -337,11 +278,7 @@ function Row({ row, problem, patch, onCopy, onRemove, onPhotos }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold">Stock</span>
-          <div className="flex items-center gap-1 rounded-full bg-mist p-1" role="group" aria-label={`Stock of ${name}`}>
-            <button type="button" className={step} aria-label="One less in stock" disabled={qty <= 0} onClick={() => set("quantity")(String(qty - 1))}><IoMdRemove /></button>
-            <input className="field h-14 w-16 px-1 text-center text-xl font-bold" type="number" inputMode="numeric" min="0" step="1" aria-label={`Stock count of ${name}`} value={row.quantity} onChange={(e) => set("quantity")(e.target.value)} onWheel={(e) => e.target.blur()} />
-            <button type="button" className={step} aria-label="One more in stock" onClick={() => set("quantity")(String(Math.max(0, qty + 1)))}><IoMdAdd /></button>
-          </div>
+          <StockField value={row.quantity} onChange={set("quantity")} of={name} />
         </div>
         {Number(row.discount) > 0 && row.price !== "" && <span className="text-sm text-ink/60">sells at {money(finalPrice(row))}</span>}
       </div>
@@ -354,69 +291,12 @@ function Row({ row, problem, patch, onCopy, onRemove, onPhotos }) {
   );
 }
 
-function Photos({ images, onChange, onPick }) {
-  return (
-    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-      {images.map((src, i) => (
-        <div key={src} className="relative aspect-square">
-          <img src={thumb(src)} alt={`Photo ${i + 1}`} className="h-full w-full rounded-xl object-cover" />
-          <button type="button" className="photo-x" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(images.filter((x) => x !== src))}><IoMdClose /></button>
-        </div>
-      ))}
-      <PhotoPick onChange={onPick} className="drop aspect-square flex-col p-2">
-        <IoMdAdd aria-hidden="true" className="text-2xl" /> Add photo
-      </PhotoPick>
-    </div>
-  );
-}
-
-function Categories({ shared, setShared }) {
-  const [mains] = useMainCategories();
-  const [categories] = useCategories();
-  const [subs] = useSubCategories();
-  const levels = [
-    ["mainCategory", "Main category", mains, { category: "", subCategory: "" }],
-    ["category", "Category", categories.filter((c) => c.mainCategory === shared.mainCategory), { subCategory: "" }],
-    ["subCategory", "Sub category", subs.filter((c) => c.category === shared.category), {}],
-  ];
-  return (
-    <div className="grid gap-2 sm:grid-cols-3">
-      {levels.map(([key, label, list, below]) => {
-        const names = list.map((c) => c.name);
-        if (shared[key] && !names.includes(shared[key])) names.push(shared[key]); // never silently drop a saved value
-        return (
-          <label key={key} className="block min-w-0"><span className="label">{label}</span>
-            <select className="field w-full" value={shared[key]} onChange={(e) => setShared((s) => ({ ...s, ...below, [key]: e.target.value }))}>
-              <option value="">{key === "mainCategory" ? "Choose" : "None"}</option>
-              {names.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
 function MoveIn({ taken, onPick, onClose }) {
   const [products] = useAllProducts(false);
-  const [q, setQ] = useState("");
-  const found = products.filter((p) => !p.productGroupId && !taken.includes(p._id) && p.name?.toLowerCase().includes(q.trim().toLowerCase()));
+  const free = products.filter((p) => !p.productGroupId && !taken.includes(p._id));
   return (
-    <Dialog title="Move a product in" onClose={onClose}>
-      <p className="mb-2 text-sm text-ink/60">It becomes an option here and takes this product&apos;s category and description.</p>
-      <input type="search" className="field w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by name" aria-label="Find a product" />
-      <ul className="mt-2 divide-y divide-ink/10">
-        {found.slice(0, 30).map((p) => (
-          <li key={p._id}>
-            <button type="button" onClick={() => onPick(p)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left hover:text-wine">
-              <img src={thumb(p.images?.[0])} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
-              <span className="min-w-0 flex-1 break-words font-medium">{p.name}</span>
-              <span className="text-right text-sm text-ink/60">{money(p.price)}<br />{p.quantity} in stock</span>
-            </button>
-          </li>
-        ))}
-        {!found.length && <li className="py-6 text-center text-ink/60">No separate product matches.</li>}
-      </ul>
-    </Dialog>
+    <PickerSheet title="Move a product in" note="It becomes an option here and takes this product's category and description." empty="No separate product matches."
+      items={free.map((p) => ({ key: p._id, label: p.name, image: p.images?.[0], sub: `${money(p.price)}, ${p.quantity} in stock` }))}
+      photos onClose={onClose} onPick={(id) => onPick(free.find((p) => p._id === id))} />
   );
 }

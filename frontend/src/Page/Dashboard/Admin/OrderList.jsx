@@ -3,12 +3,14 @@ import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import toast from "react-hot-toast";
 import { IoSearch } from "react-icons/io5";
-import { MdListAlt } from "react-icons/md";
+import { FaWhatsapp } from "react-icons/fa";
+import { MdCall, MdContentCopy, MdListAlt } from "react-icons/md";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
-import OrderCard from "../../../Components/OrderCard";
+import { OrderItems, OrderThumb, OrderTotals, orderDate, orderSummary, useOrderItems } from "../../../Components/OrderCard";
+import Contact, { whatsapp } from "../../../Components/Contact";
+import Dialog, { ask } from "../../../Components/Dialog";
 import { failed } from "../../../Components/notify";
-import { ask } from "../../../Components/Dialog";
-import { Chip, Empty, PageHead, STATUS_LABEL } from "../../../Components/ui";
+import { Chip, Empty, PageHead, STATUS_LABEL, StatusBadge } from "../../../Components/ui";
 
 const NEXT = { pending: ["confirmed", "Confirm order"], confirmed: ["on the way", "Send out"], "on the way": ["delivered", "Mark delivered"] };
 
@@ -19,10 +21,9 @@ export default function OrderList({ title, orders, refetch, statuses }) {
   const status = params.get("status") || "";
   const q = params.get("q") || "";
   const filter = (key, value) => setParams((p) => { value ? p.set(key, value) : p.delete(key); return p; }, { replace: true });
-  const setStatus = (v) => filter("status", v);
-  const setQ = (v) => filter("q", v);
-  const [limit, setLimit] = useState(10);
+  const [limit, setLimit] = useState(20);
   const [busy, setBusy] = useState("");
+  const [open, setOpen] = useState(null); // order id
 
   const term = q.trim().toLowerCase();
   const list = orders.filter(
@@ -41,42 +42,95 @@ export default function OrderList({ title, orders, refetch, statuses }) {
       setBusy("");
     }
   };
-
+  const advance = (o) => run(o._id, () => axiosPublic.patch(`/updateorder/${o._id}`, { status: NEXT[o.status][0] }), "Order updated");
   const remove = async (o) => {
     if (await ask({ title: `Delete order #${o.orderId}?`, text: "The items go back into stock. This cannot be undone.", ok: "Delete order", danger: true })) run(o._id, () => axiosPublic.delete(`/deleteorder/${o._id}`), "Order deleted");
   };
+  const shown = orders.find((o) => o._id === open);
 
   return (
     <>
       <Helmet><title>{`All About Craft BD | ${title}`}</title></Helmet>
-      <PageHead title={title} sub={`${orders.length} orders`} />
-      <div className="mb-4 space-y-3">
+      <PageHead title={title} sub={`${orders.filter((o) => o.status !== "delivered").length} open, ${orders.length} in all`} />
+      <div className="mb-3 space-y-2">
         <label className="relative block">
-          <IoSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/45" />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by order number, name or phone" aria-label="Find orders" className="field rounded-full pl-11" />
+          <IoSearch aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/45" />
+          <input type="search" enterKeyHint="search" value={q} onChange={(e) => filter("q", e.target.value)} placeholder="Order number, name or phone" aria-label="Find orders" className="field rounded-full pl-11" />
         </label>
-        <div className="no-bar flex gap-2 overflow-x-auto">
-          <Chip active={!status} onClick={() => setStatus("")}>All {orders.length}</Chip>
-          {statuses.map((s) => <Chip key={s} active={status === s} onClick={() => setStatus(s)}>{STATUS_LABEL[s]} {orders.filter((o) => o.status === s).length}</Chip>)}
+        <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+          <Chip active={!status} onClick={() => filter("status", "")}>All {orders.length}</Chip>
+          {statuses.map((s) => <Chip key={s} active={status === s} onClick={() => filter("status", s)}>{STATUS_LABEL[s]} {orders.filter((o) => o.status === s).length}</Chip>)}
         </div>
       </div>
       {list.length === 0 ? (
         <Empty icon={<MdListAlt />} title="No orders here" action="" />
       ) : (
-        <div className="space-y-4">
-          {list.slice(0, limit).map((o) => (
-            <OrderCard key={o._id} order={o} admin>
-              {o.status === "pending" && <button type="button" className="btn-line text-red-600" disabled={busy === o._id} onClick={() => remove(o)}>Delete</button>}
-              {NEXT[o.status] && (
-                <button type="button" className="btn-wine" disabled={busy === o._id} onClick={() => run(o._id, () => axiosPublic.patch(`/updateorder/${o._id}`, { status: NEXT[o.status][0] }), "Order updated")}>
-                  {NEXT[o.status][1]}
-                </button>
-              )}
-            </OrderCard>
-          ))}
-          {list.length > limit && <button type="button" className="btn-line w-full" onClick={() => setLimit(limit + 10)}>Show more ({list.length - limit} left)</button>}
+        <div className="grid gap-3 xl:grid-cols-2">
+          {list.slice(0, limit).map((o) => <Order key={o._id} order={o} busy={busy === o._id} onOpen={() => setOpen(o._id)} onAdvance={() => advance(o)} />)}
         </div>
       )}
+      {list.length > limit && <button type="button" className="btn-line mt-3 w-full" onClick={() => setLimit(limit + 20)}>Show more ({list.length - limit} left)</button>}
+      {shown && <Details order={shown} busy={busy === shown._id} onClose={() => setOpen(null)} onAdvance={() => advance(shown)} onDelete={() => { setOpen(null); remove(shown); }} />}
     </>
+  );
+}
+
+// One order in the list: who, what, how much, and the next step under the thumb.
+function Order({ order, busy, onOpen, onAdvance }) {
+  const { items, total } = useOrderItems(order);
+  return (
+    <article className="card flex flex-col overflow-hidden">
+      <button type="button" onClick={onOpen} aria-label={`Open order ${order.orderId} of ${order.name}`} className="flex flex-1 gap-3 p-3 text-left hover:bg-wine-tint/40">
+        <OrderThumb items={items} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <b className="truncate font-display text-lg">{order.name}</b>
+            <b className="shrink-0 font-display text-lg tabular-nums">{total}</b>
+          </span>
+          <span className="block truncate text-sm">{orderSummary(items)}</span>
+          <span className="block truncate text-sm text-ink/60">{order.address}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-2">
+            <StatusBadge status={order.status} />
+            <span className="text-xs text-ink/50">#{order.orderId} · {orderDate(order)}</span>
+          </span>
+        </span>
+      </button>
+      <div className="flex items-center gap-2 border-t border-ink/10 p-2">
+        <a href={`tel:${order.phone}`} aria-label={`Call ${order.name}`} className="icon-btn bg-mist text-xl"><MdCall /></a>
+        <a href={whatsapp(order.phone)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${order.name}`} className="icon-btn bg-mist text-xl"><FaWhatsapp /></a>
+        {NEXT[order.status]
+          ? <button type="button" className="btn-wine ml-auto flex-1 sm:max-w-60" disabled={busy} onClick={onAdvance}>{NEXT[order.status][1]}</button>
+          : <button type="button" className="btn-line ml-auto text-sm" onClick={onOpen}>Details</button>}
+      </div>
+    </article>
+  );
+}
+
+function Details({ order, busy, onClose, onAdvance, onDelete }) {
+  const { items, fee, total } = useOrderItems(order);
+  // everything a courier booking asks for, ready to paste
+  const copy = () => navigator.clipboard.writeText([order.name, order.phone, order.address, `Cash to collect: ${total}`].join("\n"))
+    .then(() => toast.success("Copied"), () => toast.error("Could not copy"));
+  return (
+    <Dialog title={`Order #${order.orderId}`} onClose={onClose}>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2"><StatusBadge status={order.status} /><span className="text-sm text-ink/60">{orderDate(order)}</span></div>
+        <section aria-label="Customer" className="space-y-3 rounded-2xl bg-mist p-3">
+          <div className="flex items-start gap-2">
+            <address className="min-w-0 flex-1 break-words not-italic"><b className="block">{order.name}</b>{order.phone}<span className="block text-sm text-ink/70">{order.address}</span></address>
+            <button type="button" onClick={copy} aria-label="Copy delivery details" className="icon-btn bg-white text-xl"><MdContentCopy /></button>
+          </div>
+          <Contact name={order.name} phone={order.phone} />
+        </section>
+        <OrderItems items={items} codes />
+        <OrderTotals fee={fee} total={total} />
+        <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-ink/10 bg-white px-5 py-3">
+          {order.status === "pending" && <button type="button" className="btn-line text-red-600" disabled={busy} onClick={onDelete}>Delete order</button>}
+          {NEXT[order.status]
+            ? <button type="button" className="btn-wine flex-1" disabled={busy} onClick={onAdvance}>{NEXT[order.status][1]}</button>
+            : <form method="dialog" className="flex-1"><button className="btn-line w-full">Close</button></form>}
+        </div>
+      </div>
+    </Dialog>
   );
 }

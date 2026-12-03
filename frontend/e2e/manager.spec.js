@@ -107,7 +107,9 @@ test("creates a product with options and deletes it whole", async ({ page, reque
   await page.goto("/dashboard/Admin/allProducts");
   await page.getByRole("link", { name: "Add with options" }).click();
   await page.getByRole("textbox", { name: "Product name" }).fill("Mica Powder");
-  await page.getByRole("combobox", { name: "Main category" }).selectOption("Resin Art");
+  await page.getByRole("button", { name: /^Main category/ }).click();
+  await page.getByRole("dialog", { name: "Main category" }).getByRole("button", { name: "Resin Art" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
   await page.getByRole("spinbutton", { name: "Default price ৳" }).fill("70");
   await page.locator("label").filter({ hasText: "Add photos" }).locator("input[type=file]").setInputFiles([await photo("White.png", "#eeeeee"), await photo("Black.png", "#111111")]);
   await option(page, "White").getByRole("spinbutton", { name: /Stock count/ }).fill("4");

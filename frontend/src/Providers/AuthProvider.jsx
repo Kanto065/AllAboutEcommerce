@@ -13,28 +13,19 @@ const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
     const [userCurrentPath, setUserCurrentPath] = useState(null);
 
-    const createUser = (email, password) => {
+    // a refused or closed sign-in changes nobody, so stop waiting for a change
+    const attempt = (request) => {
         setLoading(true);
-        return createUserWithEmailAndPassword(auth, email, password)
-
-    }
-    const userLogin = (email, password) => {
-        setLoading(true);
-        return signInWithEmailAndPassword(auth, email, password);
-    }
-    const googleLogin = () => {
-        setLoading(true);
-        return signInWithPopup(auth, googleProvider);
-    }
-    const facebookLogin = () => {
-        setLoading(true);
-        return signInWithPopup(auth, facebookProvider);
+        return request.catch((error) => {
+            setLoading(false);
+            throw error;
+        });
     };
-    
-    const forgotPassword = (email) => {
-        setLoading(true);
-        return sendPasswordResetEmail(auth, email);
-    }
+    const createUser = (email, password) => attempt(createUserWithEmailAndPassword(auth, email, password));
+    const userLogin = (email, password) => attempt(signInWithEmailAndPassword(auth, email, password));
+    const googleLogin = () => attempt(signInWithPopup(auth, googleProvider));
+    const facebookLogin = () => attempt(signInWithPopup(auth, facebookProvider));
+    const forgotPassword = (email) => sendPasswordResetEmail(auth, email);
     const logOut = () => {
         setLoading(true);
         return signOut(auth);

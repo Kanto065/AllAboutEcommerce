@@ -101,12 +101,20 @@ test("changes the cart, refuses a bad phone and orders inside Dhaka", async ({ p
   await expect(line(page, "UV Resin")).toHaveCount(0);
   await expect(sum(page, "Items")).toHaveText("৳308");
 
+  // checkout is its own step over the cart; the phone's Back button returns to the cart
+  const checkout = page.getByRole("dialog", { name: "Checkout" });
+  const open = () => page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await open();
+  await page.goBack();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await open();
   await fillDelivery(page, "12345");
-  await expect(sum(page, "Delivery")).toHaveText("৳80");
-  await expect(sum(page, "Total")).toHaveText("৳388");
-  await page.getByText("Outside Dhaka").click();
-  await expect(sum(page, "Total")).toHaveText("৳458");
-  await page.getByText("Inside Dhaka").click();
+  await expect(sum(checkout, "Delivery")).toHaveText("৳80");
+  await expect(sum(checkout, "Total")).toHaveText("৳388");
+  await checkout.getByText("Outside Dhaka").click();
+  await expect(sum(checkout, "Total")).toHaveText("৳458");
+  await expect(checkout.getByRole("button", { name: "Place order" })).toContainText("৳458");
+  await checkout.getByText("Inside Dhaka").click();
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByRole("alert")).toContainText("Bangladeshi mobile number");
   await expect(page).toHaveURL(/\/dashboard\/cart$/);
@@ -128,11 +136,16 @@ test("buys now outside Dhaka and the stock goes down", async ({ page, request })
   await expect(bottom(page)).toHaveText("Add 2 to cart · ৳856");
   await page.getByRole("button", { name: "Buy now" }).click();
   const checkout = page.getByRole("dialog", { name: "Checkout" });
-  await fillDelivery(page, "+8801712345678");
+  // the address given on the first order was remembered: shown to confirm, and still changeable
+  const to = checkout.getByRole("region", { name: "Deliver to" });
+  await expect(to).toContainText("House 1, Road 2, Dhaka");
+  await expect(checkout.getByLabel("Mobile number")).toBeHidden();
+  await to.getByRole("button", { name: "Change" }).click();
+  await checkout.getByLabel("Mobile number").fill("+8801712345678");
   await checkout.getByText("Outside Dhaka").click();
-  await expect(sum(page, "Items")).toHaveText("৳856");
-  await expect(sum(page, "Delivery")).toHaveText("৳150");
-  await expect(sum(page, "Total")).toHaveText("৳1,006");
+  await expect(sum(checkout, "Items")).toHaveText("৳856");
+  await expect(sum(checkout, "Delivery")).toHaveText("৳150");
+  await expect(sum(checkout, "Total")).toHaveText("৳1,006");
   await checkout.getByRole("button", { name: "Place order" }).click();
   await expect(page).toHaveURL(/\/dashboard\/purchase$/);
   await expect(page.locator("article")).toHaveCount(2);

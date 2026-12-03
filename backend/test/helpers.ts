@@ -1,5 +1,6 @@
 // Starts a throwaway PostgreSQL (or uses TEST_DATABASE_URL) and the real app on a random port.
 // Sign-in is faked: the token IS the email address.
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { once } from "node:events";
 import { createServer } from "node:net";
@@ -34,8 +35,15 @@ export async function start() {
     await pg.createDatabase("shop");
     process.env.DATABASE_URL = `postgresql://test:test@localhost:${port}/shop`;
     stopDatabase = async () => {
+      if (process.platform === "win32") {
+        // The library stops Windows servers with taskkill, which can miss a child process that then keeps this
+        // one waiting on its pipes for ever. Ask PostgreSQL to stop all of its own processes first.
+        const pgCtl = path.resolve(__dirname, "../../node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe"); // from dist/test
+        execFileSync(pgCtl, ["stop", "-D", dir, "-m", "fast", "-w", "-t", "30"], { stdio: "ignore" });
+        (pg as unknown as { process?: unknown }).process = undefined; // already stopped: nothing left for stop() to wait for
+      }
       await pg.stop();
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     };
   } else process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 

@@ -8,21 +8,28 @@ import PrivateRoute from "./PrivateRoute";
 import Dashboard from "../Layouts/Dashboard";
 import Profile from "../Page/Dashboard/Profile";
 import EditProfile from "../Page/Dashboard/EditProfile";
-import Cart from "../Page/Dashboard/User/Cart";
+import Cart from "../Page/Cart/Cart";
 import Purchase from "../Page/Dashboard/User/Purchase";
 import Login from "../Page/Login/Login";
 import CreateUser from "../Page/Login/CreateUser";
 import ForgotPass from "../Page/Login/ForgotPass";
+import NotFound from "../Page/NotFound";
 import Wish from "../Page/Dashboard/User/Wish";
 
 // Downloaded only when opened, so shoppers never fetch the admin screens.
 const page = (load) => async () => ({ Component: (await load()).default });
+const categories = (level) => async () => {
+  const { default: Categories } = await import("../Page/Dashboard/Admin/Categories");
+  return { element: <Categories key={level} level={level} /> };
+};
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <MainLayout></MainLayout>,
+    errorElement: <NotFound />,
     children: [
+      { path: "*", element: <NotFound /> },
       {
         path: '/',
         element: <Home />
@@ -35,6 +42,11 @@ const router = createBrowserRouter([
         path: '/products/:name',
         element: <ProductDetails />
       },
+      // the cart stands on its own, without the account menu beside it
+      {
+        path: '/dashboard/cart',
+        element: <PrivateRoute><Cart /></PrivateRoute>,
+      },
       {
         path: '/dashboard',
         element: <PrivateRoute><Dashboard /></PrivateRoute> ,
@@ -46,10 +58,6 @@ const router = createBrowserRouter([
           {
             path:"/dashboard/editprofile",
             element: <EditProfile />
-          },
-          {
-            path:"/dashboard/cart",
-            element: <Cart />
           },
           {
             path:"/dashboard/purchase",
@@ -87,8 +95,12 @@ const router = createBrowserRouter([
                 lazy: page(() => import("../Page/Dashboard/Admin/ProductEditor"))
               },
               {
+                path: '/dashboard/Admin/allProducts/new',
+                lazy: page(() => import("../Page/Dashboard/Admin/ProductForm"))
+              },
+              {
                 path: '/dashboard/Admin/allProducts/:pname',
-                lazy: page(() => import("../Page/Dashboard/Admin/UpdateProduct"))
+                lazy: page(() => import("../Page/Dashboard/Admin/ProductForm"))
               },
               {
                 path: '/dashboard/Admin/allTopSells',
@@ -100,15 +112,15 @@ const router = createBrowserRouter([
               },
               {
                 path: '/dashboard/Admin/allcategories',
-                lazy: page(() => import("../Page/Dashboard/Admin/Categories"))
+                lazy: categories("category")
               },
               {
                 path: '/dashboard/Admin/allmaincategories',
-                lazy: page(() => import("../Page/Dashboard/Admin/MainCategories"))
+                lazy: categories("main")
               },
               {
                 path: '/dashboard/Admin/allsubcategories',
-                lazy: page(() => import("../Page/Dashboard/Admin/SubCategories"))
+                lazy: categories("sub")
               },
               {
                 path: '/dashboard/Admin/allusers',

@@ -1,87 +1,91 @@
-import { useEffect, useState } from "react";
-import { Helmet } from "react-helmet-async";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Helmet } from "react-helmet-async";
 import toast from "react-hot-toast";
-import { FiTrash2 } from "react-icons/fi";
+import { IoIosClose, IoMdAdd } from "react-icons/io";
+import { MdStarOutline } from "react-icons/md";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
 import useAllProducts from "../../../Hooks/useAllProducts";
 import { ask } from "../../../Components/Dialog";
+import { PickerSheet } from "../../../Components/Picker";
 import { failed } from "../../../Components/notify";
-import { Chip, PageHead } from "../../../Components/ui";
+import { Chip, Empty, PageHead, Photo, Spinner, finalPrice, money } from "../../../Components/ui";
 
 const TYPES = ["Featured", "Flash Sale", "New arrivals"];
 
 export default function AllTopSells() {
   const axiosPublic = useAxiosPublic();
-  const [load, setLoad] = useState(false);
-  const [allProducts] = useAllProducts(false);
-  const [add, setAdd] = useState(null);
-  const [typ, setTyp] = useState("Featured");
-  const [showProducts, setShowProducts] = useState([]);
+  const [products] = useAllProducts(false);
+  const [type, setType] = useState("Featured");
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { data: shown = [], refetch, isPending } = useQuery({ queryKey: ["topsells", type], queryFn: async () => (await axiosPublic.get(`/topsells/${type}`)).data });
 
-  useEffect(() => {
-    axiosPublic.get(`/topsells/${typ}`).then((res) => setShowProducts(res?.data));
-    setLoad(false);
-  }, [axiosPublic, typ, load]);
-
-  useEffect(() => {
-    const isPresent = showProducts?.find((item) => item?.name === add?.name);
-    if (isPresent) setAdd(null);
-  }, [add, showProducts]);
-
-  const handleTopSells = async () => {
-    if (!(await ask({ title: `Add to ${typ}?`, text: add?.name, ok: "Add" }))) return;
+  const add = async (ids) => {
+    setAdding(false);
+    setBusy(true);
     try {
-      const res = await axiosPublic.post(`/topsells`, { name: add?.name, images: add?.images, position: showProducts?.length + 1, typ });
-      if (res.data?.insertedId) {
-        toast.success("Added");
-        setLoad(true);
-        setAdd(null);
+      // one at a time, so they keep the order they were ticked in
+      for (const [i, id] of ids.entries()) {
+        const p = products.find((x) => x._id === id);
+        await axiosPublic.post("/topsells", { name: p.name, images: p.images, position: shown.length + i + 1, typ: type });
       }
+      toast.success(`Added ${ids.length} to ${type}`);
+    } catch (err) {
+      failed(err);
+    } finally {
+      await refetch();
+      setBusy(false);
+    }
+  };
+
+  const remove = async (p) => {
+    if (!(await ask({ title: `Remove from ${type}?`, text: p.name, ok: "Remove", danger: true }))) return;
+    try {
+      await axiosPublic.delete(`/topsells/${p.topId}`);
+      await refetch();
+      toast.success("Removed from the list");
     } catch (err) {
       failed(err);
     }
   };
 
-  const handleDelete = async (product) => {
-    if (!(await ask({ title: `Remove from ${typ}?`, text: product?.name, ok: "Remove", danger: true }))) return;
-    try {
-      const res = await axiosPublic.delete(`/topsells/${product?.topId}`);
-      if (res.data?.deletedCount) {
-        toast.success("Removed from the list");
-        setLoad(true);
-      }
-    } catch (err) {
-      failed(err);
-    }
-  };
+  const open = (className) => <button type="button" className={`btn-wine ${className}`} disabled={busy || isPending} onClick={() => setAdding(true)}><IoMdAdd aria-hidden="true" className="text-xl" /> Add products</button>;
 
   return (
     <>
-      <Helmet><title>{`All About Craft BD | ${typ}`}</title></Helmet>
-      <PageHead title="Featured" sub={`${showProducts.length} in ${typ}`} />
-      <div className="no-bar mb-4 flex gap-2 overflow-x-auto">
-        {TYPES.map((t) => <Chip key={t} active={typ === t} onClick={() => setTyp(t)}>{t}</Chip>)}
+      <Helmet><title>{`All About Craft BD | ${type}`}</title></Helmet>
+      <PageHead title="Featured" sub={`${shown.length} in ${type}`}>{open("max-lg:hidden")}</PageHead>
+      <div className="no-bar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+        {TYPES.map((t) => <Chip key={t} active={type === t} onClick={() => setType(t)}>{t}</Chip>)}
       </div>
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <select value={add?.name || ""} onChange={(e) => setAdd(allProducts.find((p) => p?.name === e.target.value))} aria-label="Product to add" className="field min-w-0 sm:flex-1">
-          <option value="">Select a product...</option>
-          {allProducts?.map((product) => (
-            <option key={product?._id} value={product?.name} disabled={showProducts?.some((item) => item?.name === product?.name)}>{product?.name}</option>
-          ))}
-        </select>
-        {add && <button type="button" onClick={handleTopSells} className="btn-wine">Add to {typ}</button>}
-      </div>
-      <ul className="card divide-y divide-ink/10">
-        {showProducts?.map((product) => (
-          <li key={product?._id} className="flex items-center gap-3 p-3">
-            <img src={product?.images?.[0]} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-            <Link to={`/products/${product?._id}`} className="line-clamp-2 min-w-0 flex-1 font-semibold hover:text-wine touch:min-h-11">{product?.name}</Link>
-            <button type="button" onClick={() => handleDelete(product)} aria-label={`Remove ${product?.name}`} className="icon-btn hover:bg-red-50 hover:text-red-600"><FiTrash2 /></button>
-          </li>
-        ))}
-        {showProducts?.length === 0 && <li className="p-8 text-center text-ink/60">Nothing here yet.</li>}
-      </ul>
+      <p className="mb-4 text-sm text-ink/60">{type === "Featured" ? "Shown as a row on the home page, in this order." : "Saved, but the home page does not show this list at the moment."}</p>
+      {isPending ? <Spinner />
+        : !shown.length ? <Empty icon={<MdStarOutline />} title={`Nothing in ${type}`} text="Add products to fill this list." action="" />
+        : (
+          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            {shown.map((p, i) => (
+              <li key={p.topId} aria-label={p.name} className="card relative flex flex-col overflow-hidden">
+                <Photo src={p.images?.[0]} className="aspect-square w-full" />
+                <span className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-ink/80 px-2 text-sm font-bold text-white">{i + 1}</span>
+                <button type="button" onClick={() => remove(p)} aria-label={`Remove ${p.name}`} className="photo-x right-2 top-2 text-3xl"><IoIosClose /></button>
+                <Link to={`/products/${p._id}`} className="flex min-h-14 flex-1 flex-col justify-center p-2 hover:text-wine">
+                  <span className="line-clamp-2 text-sm font-semibold leading-snug">{p.name}</span>
+                  <span className="text-sm text-ink/60">{money(finalPrice(p))}{p.quantity < 1 && <b className="text-red-600"> · sold out</b>}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      <div className="buy-bar sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[150] mt-4 lg:hidden">{open("min-h-12 w-full shadow-card")}</div>
+      {adding && (
+        <PickerSheet title={`Add to ${type}`} photos confirm={(n) => (n ? `Add ${n}` : "Tick the products to add")} onClose={() => setAdding(false)} onPick={add}
+          items={products.map((p) => {
+            const there = shown.some((s) => s.name === p.name);
+            return { key: p._id, label: p.name, image: p.images?.[0], disabled: there, sub: there ? "Already in this list" : `${money(finalPrice(p))}, ${p.quantity > 0 ? `${p.quantity} in stock` : "sold out"}` };
+          })} />
+      )}
     </>
   );
 }

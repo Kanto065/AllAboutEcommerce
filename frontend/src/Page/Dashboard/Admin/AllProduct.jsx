@@ -1,17 +1,15 @@
-import { thumb } from "../../../img";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import toast from "react-hot-toast";
 import { FiEdit3, FiEye, FiTrash2 } from "react-icons/fi";
-import { IoMdAdd, IoMdRemove } from "react-icons/io";
 import { IoSearch } from "react-icons/io5";
 import useAllProducts from "../../../Hooks/useAllProducts";
 import useAxiosPublic from "../../../Hooks/useAxiosPublic";
 import { failed } from "../../../Components/notify";
 import Dialog, { ask } from "../../../Components/Dialog";
-import { Chip, PageHead, finalPrice, money } from "../../../Components/ui";
-import AddProduct from "./AddProduct";
+import { Chip, PageHead, Photo, finalPrice, money } from "../../../Components/ui";
+import { StockField } from "../../../Components/forms";
 import { groupTitle } from "../../../groups";
 
 const sold = (p) => p.quantity < 1;
@@ -44,7 +42,6 @@ function productRows(products) {
 export default function AllProduct() {
   const [products, refetch] = useAllProducts(false);
   const axiosPublic = useAxiosPublic();
-  const [adding, setAdding] = useState(false);
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
   const stock = Object.hasOwn(STOCK, params.get("stock") || "") ? params.get("stock") || "" : "";
@@ -77,11 +74,10 @@ export default function AllProduct() {
       <Helmet><title>All About Craft BD | Products</title></Helmet>
       <PageHead title="Products" sub={`${rows.length} products, ${products.length} items`}>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-line text-sm" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "Add product"}</button>
+          <Link to="/dashboard/Admin/allProducts/new" className="btn-line text-sm">Add product</Link>
           <Link to="/dashboard/Admin/allProducts/group/new" className="btn-line text-sm">Add with options</Link>
         </div>
       </PageHead>
-      {adding && <AddProduct setAdd={() => setAdding(false)} setReload={refetch} presentProduct={products.length} />}
       <div className="mb-4 space-y-3">
         <label className="relative block">
           <IoSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/45" />
@@ -99,7 +95,7 @@ export default function AllProduct() {
           const edit = row.group ? `/dashboard/Admin/allProducts/group/${encodeURIComponent(row.group)}` : `/dashboard/Admin/allProducts/${p._id}`;
           return (
             <li key={row.key} aria-label={row.title} className="flex items-center gap-2 p-3 sm:gap-3">
-              <img src={thumb(p.images?.[0])} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+              <Photo src={p.images?.[0]} />
               <div className="min-w-0 flex-1">
                 <Link to={edit} aria-label={`Edit ${row.title}`} className="line-clamp-2 break-words font-semibold hover:text-wine touch:min-h-11">{row.title}</Link>
                 <p className="truncate text-sm text-ink/60">{[p.mainCategory, p.category, p.subCategory].filter(Boolean).join(" / ")}</p>
@@ -134,9 +130,7 @@ function QuickEdit({ product, onClose, reload }) {
   const [price, setPrice] = useState(String(product.price ?? ""));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const qty = Number(stock) || 0;
   const whole = (v) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0;
-  const step = "grid h-14 w-14 shrink-0 select-none place-items-center rounded-full bg-white text-2xl shadow-card active:scale-90 disabled:opacity-30";
 
   const save = async (e) => {
     e.preventDefault();
@@ -169,11 +163,7 @@ function QuickEdit({ product, onClose, reload }) {
       <form onSubmit={save} noValidate className="space-y-4">
         <div>
           <span className="label">Stock</span>
-          <div className="flex w-fit items-center gap-1 rounded-full bg-mist p-1">
-            <button type="button" className={step} aria-label="One less in stock" disabled={qty <= 0} onClick={() => setStock(String(qty - 1))}><IoMdRemove /></button>
-            <input className="field h-14 w-20 px-1 text-center text-xl font-bold" type="number" inputMode="numeric" min="0" aria-label="Stock count" value={stock} onChange={(e) => setStock(e.target.value)} onWheel={(e) => e.target.blur()} />
-            <button type="button" className={step} aria-label="One more in stock" onClick={() => setStock(String(Math.max(0, qty + 1)))}><IoMdAdd /></button>
-          </div>
+          <StockField value={stock} onChange={setStock} />
         </div>
         <label className="block"><span className="label">Price ৳</span>
           <input className="field w-full" type="number" inputMode="numeric" min="0" value={price} onChange={(e) => setPrice(e.target.value)} onWheel={(e) => e.target.blur()} />
