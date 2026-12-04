@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { IoIosClose } from "react-icons/io";
 import useAllProducts from "../../Hooks/useAllProducts";
-import usePurchased from "../../Hooks/usePurchased";
-import useSold from "../../Hooks/useSold";
+import useAdminOrders from "../../Hooks/useAdminOrders";
 import { A } from "../../Hooks/useManager";
 import Dialog from "../Dialog";
 import { STATUS_LABEL, money, finalPrice } from "../ui";
@@ -14,12 +13,11 @@ const has = (term, ...values) => values.some((v) => String(v || "").toLowerCase(
 /** One search for the two things a manager looks up: products and orders. */
 export default function ManagerSearch({ onClose }) {
   const [products] = useAllProducts(false);
-  const [open] = usePurchased();
-  const [sent] = useSold();
+  const [orders] = useAdminOrders();
   const [text, setText] = useState("");
   const term = text.trim().toLowerCase();
   const foundProducts = term ? products.filter((p) => has(term, p.name, p.sku, p.productGroupName)).slice(0, 12) : [];
-  const foundOrders = term ? [...open, ...sent].filter((o) => has(term, o.orderId, o.name, o.phone)).slice(0, 8) : [];
+  const foundOrders = term ? orders.filter((o) => has(term, o.orderId, o.name, o.phone)).slice(0, 8) : [];
   const edit = (p) => (p.productGroupId ? `${A}/allProducts/group/${encodeURIComponent(p.productGroupId)}` : `${A}/allProducts/${p._id}`);
 
   return (

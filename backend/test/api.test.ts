@@ -348,6 +348,8 @@ describe("order handling", () => {
 
   it("shows each order in the right list", async () => {
     const { order } = await place();
+    assert.equal((await t.call("GET", "/admin/orders", ADMIN)).data.length, 1);
+    assert.equal((await t.call("GET", "/admin/orders", ALICE)).status, 403);
     const list = async (url: string, as: string) => (await t.call("GET", `${url}/${as}`, as)).data.length;
     assert.deepEqual([await list("/orders", ADMIN), await list("/soldItems", ADMIN), await list("/orders", ALICE), await list("/orders", BOB)], [1, 0, 1, 0]);
     await setStatus(order._id, "confirmed");

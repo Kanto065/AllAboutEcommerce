@@ -619,6 +619,9 @@ app.get("/orders/:email", requireSelf((req) => req.params.email), async (req, re
 
 const CLOSED = "This order was returned and its items are back in stock";
 
+// The manager's list in one read, so an order that just moved can never be listed twice.
+app.get("/admin/orders", requireAdmin, async (_req, res) => void res.send(await db.find("orders", "true", [], NEWEST)));
+
 // Orders only move forward, one step at a time.
 const NEXT: Record<OrderStatus, OrderStatus | null> = { pending: "confirmed", confirmed: "on the way", "on the way": "delivered", delivered: null };
 
