@@ -177,15 +177,29 @@ test.describe("an email with a + in it", () => {
   });
 });
 
-test("a delivered order says thanks, and leads to the product's reviews", async ({ page, request }) => {
+test("a delivered order says thanks through a list of its products, and can be ordered again", async ({ page, request }) => {
   await resetShop(request);
   const gold = await productNamed(request, "Gold Leaf");
-  await api(request, "POST", "/singleOrder/" + ALICE, ALICE, { name: "Alice", phone: "01712345678", address: "House 1, Road 2, Dhaka", deliveryFee: 80, items: [{ productId: gold._id, orderedQuantity: 1 }] });
+  const resin = await productNamed(request, "UV Resin");
+  await api(request, "POST", "/singleOrder/" + ALICE, ALICE, { name: "Alice", phone: "01712345678", address: "House 1, Road 2, Dhaka", deliveryFee: 80, items: [{ productId: gold._id, orderedQuantity: 2 }, { productId: resin._id, orderedQuantity: 1 }] });
   const [order] = await api(request, "GET", "/orders/" + ADMIN, ADMIN);
   for (const status of ["confirmed", "on the way", "delivered"]) await api(request, "PATCH", "/updateorder/" + order._id, ADMIN, { status });
   await page.goto("/dashboard/purchase");
   await expect(page.locator("a[href='/dashboard/purchase']:visible").first()).toHaveText(/^[^0-9]*$/); // delivered: nothing left to count
-  await page.getByRole("link", { name: "Say thanks!" }).click();
+
+  const thanks = page.getByRole("button", { name: "Say thanks!" });
+  const sheet = page.getByRole("dialog", { name: "Say thanks!" });
+  await thanks.click();
+  await expect(sheet.getByRole("link")).toHaveCount(2);
+  await sheet.getByRole("link", { name: "Gold Leaf" }).click();
   await expect(page).toHaveURL(/#reviews$/);
   await expect(page.getByRole("heading", { name: "Reviews" })).toBeInViewport();
+  await page.goBack(); // one step back is the order list again, with the popup gone
+  await expect(page).toHaveURL(/purchase$/);
+  await expect(page.locator("dialog")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Reorder" }).click();
+  await expect(page).toHaveURL(/cart$/);
+  const cart = await api(request, "GET", "/cart?email=" + encodeURIComponent(ALICE), ALICE);
+  expect(cart.map((l) => [l.name, l.orderedQuantity]).sort()).toEqual([["Gold Leaf", 2], ["UV Resin", 1]]);
 });
